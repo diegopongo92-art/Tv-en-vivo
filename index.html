@@ -102,6 +102,7 @@ dialog .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
       <div class="title" id="chTitle">Elige un canal</div>
       <div class="rec-ind" id="recInd"><i></i> Búfer activo</div>
       <button class="primary" id="btnCap">● Activar búfer (retroceso y clips)</button>
+      <button id="btnCapTab" title="Graba el canal que ves en otra pestaña, por ejemplo CableGO con tu sesión">⧉ Grabar otra pestaña</button>
       <button id="btnShot" title="Atajo: S">📷 Captura en vivo</button>
     </div>
 
@@ -323,17 +324,21 @@ cap.video.muted=true; cap.video.playsInline=true;
 let segs=[]; // {t0,t1,blob,ch}
 let markIn=null, markOut=null;
 
-async function startCapture(){
+async function startCapture(otherTab=false){
   if(!navigator.mediaDevices?.getDisplayMedia||!MIME){toast("Tu navegador no soporta la grabación. Usa Chrome o Edge actualizado.");return;}
   let stream;
   try{
     stream=await navigator.mediaDevices.getDisplayMedia({
       video:{frameRate:30}, audio:true,
-      preferCurrentTab:true, selfBrowserSurface:"include", surfaceSwitching:"exclude", systemAudio:"exclude"
+      preferCurrentTab:!otherTab, selfBrowserSurface:otherTab?"exclude":"include", surfaceSwitching:"exclude", systemAudio:"exclude"
     });
   }catch(e){toast("Permiso cancelado");return;}
   const track=stream.getVideoTracks()[0];
-  try{
+  cap.external=otherTab;
+  if(otherTab){
+    cap.extName=(prompt("¿Qué canal estás viendo en esa pestaña? (para etiquetar el búfer)","CableGO")||"Pestaña externa").trim();
+  }
+  if(!otherTab) try{
     if(window.RestrictionTarget&&track.restrictTo){ await track.restrictTo(await RestrictionTarget.fromElement(stage)); }
     else if(window.CropTarget&&track.cropTo){ await track.cropTo(await CropTarget.fromElement(stage)); }
     else toast("Tu Chrome no permite recortar: se grabará la pestaña completa.");
@@ -360,11 +365,12 @@ function stopCapture(){
   $("#recInd").classList.remove("on");
   toast("Búfer detenido. Lo grabado sigue disponible hasta cerrar la pestaña.");
 }
-$("#btnCap").onclick=()=>cap.active?stopCapture():startCapture();
+$("#btnCap").onclick=()=>cap.active?stopCapture():startCapture(false);
+$("#btnCapTab").onclick=()=>cap.active?stopCapture():startCapture(true);
 
 function newRecorder(){
   const r=new MediaRecorder(cap.stream,{mimeType:MIME,videoBitsPerSecond:+$("#selQ").value,audioBitsPerSecond:128000});
-  const chunks=[]; r._t0=Date.now(); r._ch=current?current.name:"—";
+  const chunks=[]; r._t0=Date.now(); r._ch=cap.external?cap.extName:(current?current.name:"—");
   r.ondataavailable=e=>{ if(e.data.size) chunks.push(e.data); };
   r.onstop=()=>{
     if(chunks.length){
