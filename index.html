@@ -6,10 +6,7 @@
 <title>Monitor TV · uso personal</title>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
 <style>
-:root{
-  --bg:#0b1324; --panel:#111c33; --panel2:#16233f; --line:#22325a;
-  --text:#e8edf7; --muted:#8fa0c2; --gold:#d4a72c; --red:#e5484d; --green:#2fb67c;
-}
+:root{--bg:#0b1324;--panel:#111c33;--panel2:#16233f;--line:#22325a;--text:#e8edf7;--muted:#8fa0c2;--gold:#d4a72c;--red:#e5484d;--green:#2fb67c}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 button,select,input{font:inherit;color:inherit}
@@ -17,18 +14,19 @@ button{background:var(--panel2);border:1px solid var(--line);border-radius:8px;p
 button:hover{border-color:var(--gold)}
 button.primary{background:var(--gold);color:#1a1300;border-color:var(--gold);font-weight:600}
 button.danger{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
-button:disabled{opacity:.45;cursor:not-allowed}
-select,input[type=text],input[type=url]{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 9px}
-.app{display:grid;grid-template-columns:270px 1fr;height:100vh}
+button.live{border-color:var(--red);color:#ff8a8d;font-weight:600}
+button:disabled{opacity:.4;cursor:not-allowed}
+select,input[type=text]{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 9px}
+.app{display:grid;grid-template-columns:250px 1fr;height:100vh}
 aside{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
-aside header{padding:14px;border-bottom:1px solid var(--line)}
-aside h1{font-size:16px;margin:0 0 10px;color:var(--gold);letter-spacing:.3px}
-aside .tools{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
-aside .tools button{padding:5px 8px;font-size:12px}
+aside header{padding:12px;border-bottom:1px solid var(--line)}
+aside h1{font-size:16px;margin:0 0 10px;color:var(--gold)}
+aside .tools{display:flex;gap:5px;margin-top:8px;flex-wrap:wrap}
+aside .tools button{padding:4px 7px;font-size:12px}
 #search{width:100%}
 #chList{overflow:auto;flex:1;padding:6px}
 .grp{font-size:11px;text-transform:uppercase;color:var(--muted);margin:12px 8px 4px;letter-spacing:.6px}
-.ch{display:flex;align-items:center;gap:8px;padding:8px;border-radius:8px;cursor:pointer;border:1px solid transparent}
+.ch{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:8px;cursor:pointer;border:1px solid transparent}
 .ch:hover{background:var(--panel2)}
 .ch.on{background:var(--panel2);border-color:var(--gold)}
 .ch .dot{width:8px;height:8px;border-radius:50%;background:var(--green);flex:none}
@@ -37,47 +35,64 @@ aside .tools button{padding:5px 8px;font-size:12px}
 .ch .tp{font-size:10px;color:var(--muted);text-transform:uppercase}
 .ch .ed{opacity:0;padding:2px 6px;font-size:11px}
 .ch:hover .ed{opacity:1}
-main{overflow:auto;padding:16px;display:flex;flex-direction:column;gap:14px;min-width:0}
+main{overflow:auto;padding:12px 16px;display:flex;flex-direction:column;gap:10px;min-width:0}
 .bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.bar .title{font-size:18px;font-weight:600;margin-right:auto}
-.rec-ind{display:none;align-items:center;gap:6px;color:var(--red);font-weight:600}
+.bar .title{font-size:17px;font-weight:600;margin-right:auto}
+.rec-ind{display:none;align-items:center;gap:6px;color:var(--red);font-weight:600;font-size:13px}
 .rec-ind.on{display:flex}
-.rec-ind i{width:10px;height:10px;border-radius:50%;background:var(--red);animation:pulse 1.2s infinite}
+.rec-ind i{width:9px;height:9px;border-radius:50%;background:var(--red);animation:pulse 1.2s infinite}
 @keyframes pulse{50%{opacity:.25}}
-/* Lo que está dentro de #stage es lo que se graba */
-#stage{position:relative;width:100%;max-width:1100px;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden;isolation:isolate;transform-style:flat}
+
+/* ---------- Visor: siempre entra completo en la pantalla ---------- */
+#viewer{position:relative;background:#000;border-radius:10px;overflow:hidden;
+  height:max(240px,min(calc(100vh - 270px), calc((100vw - 300px) * 9 / 16)));aspect-ratio:16/9;max-width:100%;align-self:center}
+#stage{position:absolute;inset:0;isolation:isolate;transform-style:flat;background:#000}
 #stage iframe,#stage video{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
 #stage .empty{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);text-align:center;padding:20px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;max-width:1100px}
-.card h2{margin:0 0 10px;font-size:15px;display:flex;align-items:center;gap:8px}
-.card h2 small{color:var(--muted);font-weight:400}
-.dvr{display:grid;grid-template-columns:minmax(0,520px) 1fr;gap:14px}
-#dvrVideo{width:100%;aspect-ratio:16/9;background:#000;border-radius:8px}
-.tl-wrap{position:relative;height:34px;margin:6px 0 2px}
+#dvrBox{position:absolute;inset:0;background:#000;display:none;align-items:center;justify-content:center;z-index:2}
+#dvrBox.on{display:flex}
+#dvrCrop{position:relative;overflow:hidden;height:100%;max-width:100%;aspect-ratio:16/9}
+#dvrVideo{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:fill}
+#badge{position:absolute;top:10px;left:10px;z-index:3;background:#000b;border-radius:6px;padding:4px 9px;font-size:13px;font-weight:600;pointer-events:none}
+#badge.live{color:#ff8a8d}#badge.dvr{color:var(--gold)}
+/* Si el navegador no permite excluir la superposición, el retroceso va debajo del visor */
+body.side #dvrBox{position:relative;inset:auto;border-radius:10px;height:min(40vh,420px);aspect-ratio:16/9;max-width:100%;align-self:center}
+
+/* ---------- Controles ---------- */
+.ctrl{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.tl-labels{display:flex;justify-content:space-between;color:var(--muted);font-size:12px}
+.tl-wrap{position:relative;height:30px}
 #tlCanvas{position:absolute;inset:0;width:100%;height:100%;border-radius:6px;background:var(--panel2)}
 #tl{position:absolute;inset:0;width:100%;margin:0;opacity:0;cursor:pointer}
-#tlHead{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--gold);pointer-events:none}
-.tl-labels{display:flex;justify-content:space-between;color:var(--muted);font-size:12px}
+#tlHead{position:absolute;top:-3px;bottom:-3px;width:3px;background:#fff;border-radius:2px;pointer-events:none;box-shadow:0 0 6px #000}
+.groups{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.g{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.g .t{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-right:2px}
+.sep{width:1px;align-self:stretch;background:var(--line)}
 .mono{font-variant-numeric:tabular-nums;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
-.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}
-.lbl{color:var(--muted);font-size:12px;min-width:84px}
 .stat{color:var(--muted);font-size:12px}
-.jobs{display:flex;flex-direction:column;gap:6px;margin-top:6px}
-.job{display:flex;align-items:center;gap:10px;background:var(--panel2);border-radius:8px;padding:7px 10px;font-size:13px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px}
+.card h2{margin:0 0 8px;font-size:14px}
+.jobs{display:flex;flex-direction:column;gap:6px}
+.job{display:flex;align-items:center;gap:10px;background:var(--panel2);border-radius:8px;padding:6px 10px;font-size:13px}
 .job .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.job progress{width:120px}
+.job progress{width:140px}
 .job img{width:64px;height:36px;object-fit:cover;border-radius:4px}
 .job a{color:var(--gold)}
-.help{color:var(--muted);font-size:13px}
-.help ol{margin:6px 0 0 18px;padding:0}
-.help b{color:var(--text)}
-#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#000c;border:1px solid var(--line);padding:10px 16px;border-radius:10px;display:none;z-index:50;max-width:90vw}
+details.help{color:var(--muted);font-size:13px}
+details.help summary{cursor:pointer;color:var(--text);font-weight:600}
+details.help b{color:var(--text)}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#000d;border:1px solid var(--line);padding:10px 16px;border-radius:10px;display:none;z-index:50;max-width:90vw}
 dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:18px;width:min(520px,92vw)}
-dialog::backdrop{background:#000a}
+dialog::backdrop{background:#000b}
 dialog label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
-dialog input,dialog select{width:100%}
+dialog input{width:100%}
 dialog .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
-@media (max-width:900px){.app{grid-template-columns:1fr;height:auto}aside{max-height:40vh}.dvr{grid-template-columns:1fr}}
+#cropDlg{width:min(980px,95vw)}
+#cropWrap{position:relative;margin-top:10px;background:#000;border-radius:8px;overflow:hidden;cursor:crosshair;user-select:none}
+#cropImg{display:block;width:100%}
+#cropRect{position:absolute;border:2px solid var(--gold);box-shadow:0 0 0 9999px #000a;display:none}
+@media (max-width:900px){.app{grid-template-columns:1fr;height:auto}aside{max-height:35vh}#viewer{height:auto;width:100%}}
 </style>
 </head>
 <body>
@@ -90,7 +105,7 @@ dialog .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
         <button id="btnAdd">+ Canal</button>
         <button id="btnExport">Exportar lista</button>
         <button id="btnImport">Importar</button>
-        <button id="btnReset" title="Restaurar la lista por defecto">Restaurar</button>
+        <button id="btnReset">Restaurar</button>
         <input id="fileImport" type="file" accept="application/json" hidden>
       </div>
     </header>
@@ -100,79 +115,66 @@ dialog .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
   <main>
     <div class="bar">
       <div class="title" id="chTitle">Elige un canal</div>
-      <div class="rec-ind" id="recInd"><i></i> Búfer activo</div>
-      <button class="primary" id="btnCap">● Activar búfer (retroceso y clips)</button>
-      <button id="btnCapTab" title="Graba el canal que ves en otra pestaña, por ejemplo CableGO con tu sesión">⧉ Grabar otra pestaña</button>
-      <button id="btnShot" title="Atajo: S">📷 Captura en vivo</button>
+      <div class="rec-ind" id="recInd"><i></i><span id="recTxt">Grabando búfer</span></div>
+      <button class="primary" id="btnCap" title="Graba el reproductor de esta página">● Grabar este reproductor</button>
+      <button id="btnCapTab" title="Graba un canal que ves en otra pestaña (por ejemplo, CableGO con tu sesión)">⧉ Grabar otra pestaña</button>
+      <button id="btnCrop" style="display:none">⛶ Ajustar recorte</button>
+      <button class="danger" id="btnStop" style="display:none">■ Detener</button>
     </div>
 
-    <div id="stage"><div class="empty">Selecciona un canal de la lista.<br>Los canales en gris aún no tienen fuente: haz clic en ✎ para agregarla.</div></div>
+    <div id="viewer">
+      <div id="stage"><div class="empty">Selecciona un canal de la lista.</div></div>
+      <div id="dvrBox"><div id="dvrCrop"><video id="dvrVideo" playsinline></video></div></div>
+      <div id="badge" class="live">● EN VIVO</div>
+    </div>
 
-    <section class="card">
-      <h2>⏪ Retroceso <small id="bufStat">Búfer inactivo</small></h2>
-      <div class="dvr">
-        <div>
-          <video id="dvrVideo" controls playsinline></video>
+    <div class="ctrl">
+      <div class="tl-labels mono"><span id="tlStart">--:--:--</span><span id="tlInfo" class="stat">Pulsa "Grabar" para poder retroceder y sacar clips</span><span id="tlEnd">--:--:--</span></div>
+      <div class="tl-wrap"><canvas id="tlCanvas"></canvas><div id="tlHead"></div><input id="tl" type="range" min="0" max="1000" value="1000" title="Haz clic para ir a ese momento"></div>
+      <div class="groups">
+        <div class="g"><span class="t">Retroceder</span>
+          <button data-back="60">−1 min</button><button data-back="30">−30 s</button><button data-back="10">−10 s</button>
+          <button id="btnPlay" title="Pausa / reproducir (barra espaciadora)">⏯</button>
+          <button id="btnFwd">+10 s</button>
+          <button class="live" id="btnLive">● En vivo</button>
         </div>
-        <div>
-          <div class="tl-labels mono"><span id="tlStart">--:--:--</span><span id="tlPos">--:--:--</span><span id="tlEnd">--:--:--</span></div>
-          <div class="tl-wrap"><canvas id="tlCanvas"></canvas><div id="tlHead"></div><input id="tl" type="range" min="0" max="1000" value="1000"></div>
-          <div class="row">
-            <span class="lbl">Ir a</span>
-            <button data-back="10">−10 s</button><button data-back="30">−30 s</button>
-            <button data-back="60">−1 min</button><button data-back="300">−5 min</button>
-            <button id="btnFwd">+10 s</button>
-          </div>
-          <div class="row">
-            <span class="lbl">Fotograma</span>
-            <button id="btnShotDvr">📷 Capturar este momento</button>
-          </div>
-          <div class="row">
-            <span class="lbl">Clip rápido</span>
-            <button data-last="30">Últimos 30 s</button><button data-last="60">1 min</button>
-            <button data-last="120">2 min</button><button data-last="300">5 min</button>
-          </div>
-          <div class="row">
-            <span class="lbl">Clip a medida</span>
-            <button id="btnIn">[ Marcar inicio</button>
-            <button id="btnOut">Marcar fin ]</button>
-            <span class="mono stat" id="inOut">— → —</span>
-            <button class="primary" id="btnClip" disabled>⬇ Exportar clip</button>
-          </div>
-          <div class="row">
-            <span class="lbl">Ajustes</span>
-            <select id="selBuf" title="Duración del búfer">
-              <option value="5">Búfer 5 min</option><option value="10">Búfer 10 min</option>
-              <option value="15" selected>Búfer 15 min</option><option value="30">Búfer 30 min</option>
-              <option value="60">Búfer 60 min</option>
-            </select>
-            <select id="selQ" title="Calidad de grabación">
-              <option value="1000000">Calidad baja (1 Mbps)</option>
-              <option value="2000000" selected>Calidad media (2 Mbps)</option>
-              <option value="4000000">Calidad alta (4 Mbps)</option>
-            </select>
-          </div>
+        <div class="sep"></div>
+        <div class="g"><span class="t">Foto</span><button class="primary" id="btnShot" title="Atajo: S">📷 Capturar</button></div>
+        <div class="sep"></div>
+        <div class="g"><span class="t">Clip de lo último</span>
+          <button data-last="30">✂ 30 s</button><button data-last="60">✂ 1 min</button><button data-last="120">✂ 2 min</button><button data-last="300">✂ 5 min</button>
+        </div>
+        <div class="sep"></div>
+        <div class="g"><span class="t">Clip a medida</span>
+          <button id="btnIn" title="Atajo: I">⟦ Inicio</button><button id="btnOut" title="Atajo: O">Fin ⟧</button>
+          <span class="mono stat" id="inOut"></span>
+          <button class="primary" id="btnClip" disabled>⬇ Guardar clip</button>
         </div>
       </div>
-    </section>
+      <div class="groups stat">
+        <span id="bufStat">Búfer vacío</span>
+        <select id="selBuf" title="Cuánto tiempo guarda el búfer">
+          <option value="5">Guardar 5 min</option><option value="10">Guardar 10 min</option>
+          <option value="15" selected>Guardar 15 min</option><option value="30">Guardar 30 min</option><option value="60">Guardar 60 min</option>
+        </select>
+        <select id="selQ" title="Calidad">
+          <option value="1500000">Calidad baja</option><option value="3000000" selected>Calidad media</option><option value="5000000">Calidad alta</option>
+        </select>
+      </div>
+    </div>
 
     <section class="card">
-      <h2>📁 Capturas y clips de esta sesión</h2>
-      <div class="jobs" id="jobs"><div class="stat">Aún no hay capturas ni clips.</div></div>
+      <h2>📁 Fotos y clips de esta sesión</h2>
+      <div class="jobs" id="jobs"><div class="stat">Aún no hay fotos ni clips. Se descargan solos a tu carpeta de Descargas.</div></div>
     </section>
 
-    <section class="card help">
-      <h2>¿Cómo funciona?</h2>
-      Los reproductores oficiales de cada canal no dejan leer su video desde otra página, así que la plataforma graba <b>solo el recuadro del reproductor</b> de esta pestaña en un búfer en memoria. Con eso puedes retroceder, sacar fotogramas y exportar clips sin grabar tu pantalla a mano.
-      <ol>
-        <li>Pulsa <b>"Activar búfer"</b>. Chrome te pedirá compartir: elige <b>"Esta pestaña"</b> y marca <b>"Compartir audio de la pestaña"</b>.</li>
-        <li>Desde ese momento se guarda lo que se ve en el reproductor (hasta el límite del búfer). Cambiar de canal no corta la grabación; cada tramo queda etiquetado con su canal.</li>
-        <li>Mantén esta pestaña visible mientras grabas o exportas: si la minimizas, Chrome reduce los cuadros por segundo.</li>
-        <li>Los clips se exportan en MP4 (Chrome 126 o superior). La exportación tarda lo mismo que dura el clip y puedes seguir viendo mientras tanto.</li>
-        <li>Si escuchas un retroceso con sonido mientras el canal en vivo sigue sonando, ambos audios entran al búfer. Silencia el reproductor en vivo si quieres evitarlo.</li>
-      </ol>
-      Todo queda en tu navegador: nada se sube a ningún servidor y el búfer se borra al cerrar la pestaña.
-    </section>
+    <details class="help card">
+      <summary>¿Cómo se usa?</summary>
+      <p><b>1. Elige qué grabar.</b> "Grabar este reproductor" graba el canal de la lista (en el diálogo elige "Esta pestaña"). "Grabar otra pestaña" graba un canal abierto en otra pestaña, por ejemplo CableGO con tu sesión. Después te deja recortar solo la zona del video. En ambos casos marca "Compartir audio".</p>
+      <p><b>2. Retrocede</b> con los botones o haciendo clic en la barra de tiempo. El retroceso se ve en el mismo visor; "● En vivo" te devuelve al directo. Flechas ← → = ±10 s, espacio = pausa.</p>
+      <p><b>3. Saca la foto o el clip.</b> "Clip de lo último" corta hacia atrás desde lo que estás viendo (si estás retrocediendo, desde ese punto). Para un tramo exacto: "Inicio", luego "Fin" y "Guardar clip".</p>
+      <p>Los clips salen en MP4 y tardan en prepararse lo mismo que duran. Mantén esta pestaña abierta mientras se preparan. Todo queda en tu navegador y el búfer se borra al cerrar la pestaña.</p>
+    </details>
   </main>
 </div>
 
@@ -182,136 +184,102 @@ dialog .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
     <label>Nombre</label><input id="fName" type="text" required>
     <label>Grupo</label><input id="fGroup" type="text" placeholder="Ej.: Señal abierta Lima">
     <label>Fuente (URL)</label><input id="fUrl" type="text" placeholder="Reproductor oficial, enlace de YouTube o .m3u8">
-    <div class="stat" style="margin-top:6px">Acepta: la URL del reproductor oficial (se inserta como iframe), un enlace de transmisión en vivo de YouTube (youtube.com/watch?v=…, youtu.be/…, youtube.com/channel/UC…) o un .m3u8 directo que permita reproducirse desde otros sitios.</div>
+    <div class="stat" style="margin-top:6px">Acepta la URL del reproductor oficial (iframe), un enlace en vivo de YouTube (watch?v=…, youtu.be/…, /live/…, /channel/UC…) o un .m3u8 que permita reproducirse desde otros sitios.</div>
     <div class="acts">
-      <button type="button" class="danger" id="fDel">Eliminar</button>
-      <span style="flex:1"></span>
-      <button type="button" id="fCancel">Cancelar</button>
-      <button class="primary" id="fSave" value="save">Guardar</button>
+      <button type="button" class="danger" id="fDel">Eliminar</button><span style="flex:1"></span>
+      <button type="button" id="fCancel">Cancelar</button><button class="primary" value="save">Guardar</button>
     </div>
   </form>
+</dialog>
+
+<dialog id="cropDlg">
+  <h3 style="margin:0">Recorta solo el video del canal</h3>
+  <div class="stat">Arrastra un rectángulo sobre la imagen del canal (sin menús ni listas). Así las fotos, el retroceso y los clips mostrarán solo el canal.</div>
+  <label class="stat" style="display:block;margin-top:10px">Nombre del canal</label>
+  <input id="extName" type="text" value="CableGO" style="width:100%">
+  <div id="cropWrap"><img id="cropImg" alt=""><div id="cropRect"></div></div>
+  <div class="acts">
+    <button type="button" id="cropRefresh">↻ Actualizar imagen</button><span style="flex:1"></span>
+    <button type="button" id="cropAll">Usar pantalla completa</button>
+    <button type="button" class="primary" id="cropOk">Usar recorte</button>
+  </div>
 </dialog>
 <div id="toast"></div>
 
 <script>
 "use strict";
+const $=s=>document.querySelector(s);
 /* ============================== Canales ============================== */
-// Fuentes verificadas: reproductores públicos del IRTP (irtpplay.gob.pe).
-// El resto viene de la grilla de CableGO solo como lista de nombres: agrega la fuente oficial de cada uno con ✎.
-const DEFAULT_CHANNELS = [
+const DEFAULT_CHANNELS=[
   ["TV Perú Noticias","IRTP (estatal)","https://irtp-player.iblups.net/tvperunoticias"],
   ["TV Perú","IRTP (estatal)","https://irtp-player.iblups.net/tvperuhd"],
   ["Canal IPe","IRTP (estatal)","https://irtp-player.iblups.net/canalipe"],
   ["Radio Nacional","IRTP (estatal)","https://irtp-player.iblups.net/radionacional"],
-  ...["América TV","Latina","ATV","ATV+","Panamericana TV","Willax","RPP","Exitosa TV","Global","La Tele","PBO","BHTV"]
-     .map(n=>[n,"Señal abierta Lima",""]),
-  ...["Latina Noticias","Congreso TV","Justicia TV","La Noticia TV","TV Libertad","RCR","JuntosTV","Nativa","USMP TV","CTV","Ovación"]
-     .map(n=>[n,"Noticias e institucionales",""]),
+  ...["América TV","Latina","ATV","ATV+","Panamericana TV","Willax","RPP","Exitosa TV","Global","La Tele","PBO","BHTV"].map(n=>[n,"Señal abierta Lima",""]),
+  ...["Latina Noticias","Congreso TV","Justicia TV","La Noticia TV","TV Libertad","RCR","JuntosTV","Nativa","USMP TV","CTV","Ovación"].map(n=>[n,"Noticias e institucionales",""]),
 ].map(([name,group,url],i)=>({id:"c"+i,name,group,url}));
-
 const LS_KEY="monitorTV.channels.v1";
-function loadChannels(){
-  try{const s=localStorage.getItem(LS_KEY); if(s){const a=JSON.parse(s); if(Array.isArray(a)) return a;}}catch(e){}
-  return structuredClone(DEFAULT_CHANNELS);
-}
+function loadChannels(){ try{const s=localStorage.getItem(LS_KEY); if(s){const a=JSON.parse(s); if(Array.isArray(a)) return a;}}catch(e){} return structuredClone(DEFAULT_CHANNELS); }
 function saveChannels(){ try{localStorage.setItem(LS_KEY,JSON.stringify(channels));}catch(e){} }
-let channels=loadChannels();
-let current=null, hls=null;
-
-function srcType(url){
-  if(!url) return "none";
-  if(/\.m3u8(\?|$)/i.test(url)) return "hls";
-  if(/youtube\.com|youtu\.be/i.test(url)) return "youtube";
-  return "iframe";
-}
+let channels=loadChannels(), current=null, hls=null;
+const srcType=u=>!u?"none":/\.m3u8(\?|$)/i.test(u)?"hls":/youtube\.com|youtu\.be/i.test(u)?"youtube":"iframe";
 function youtubeEmbed(url){
-  try{
-    const u=new URL(url);
+  try{ const u=new URL(url);
     if(u.hostname.includes("youtu.be")) return "https://www.youtube.com/embed/"+u.pathname.slice(1)+"?autoplay=1";
     if(u.pathname.startsWith("/embed/")) return url;
     const v=u.searchParams.get("v"); if(v) return "https://www.youtube.com/embed/"+v+"?autoplay=1";
     const m=u.pathname.match(/\/channel\/(UC[\w-]+)/); if(m) return "https://www.youtube.com/embed/live_stream?channel="+m[1]+"&autoplay=1";
     const l=u.pathname.match(/\/live\/([\w-]+)/); if(l) return "https://www.youtube.com/embed/"+l[1]+"?autoplay=1";
-  }catch(e){}
-  return null;
+  }catch(e){} return null;
 }
-
-const $=s=>document.querySelector(s);
 const chList=$("#chList"), stage=$("#stage");
-
 function renderList(){
-  const q=$("#search").value.trim().toLowerCase();
-  const groups={};
+  const q=$("#search").value.trim().toLowerCase(), groups={};
   channels.filter(c=>!q||c.name.toLowerCase().includes(q)).forEach(c=>{(groups[c.group||"Otros"] ||= []).push(c)});
   chList.innerHTML="";
   for(const [g,list] of Object.entries(groups)){
     const h=document.createElement("div"); h.className="grp"; h.textContent=g; chList.append(h);
     for(const c of list){
-      const t=srcType(c.url);
-      const el=document.createElement("div");
+      const t=srcType(c.url), el=document.createElement("div");
       el.className="ch"+(t==="none"?" nosrc":"")+(current&&current.id===c.id?" on":"");
       el.innerHTML=`<span class="dot"></span><span class="nm"></span><span class="tp">${t==="none"?"sin fuente":t}</span><button class="ed" title="Editar">✎</button>`;
       el.querySelector(".nm").textContent=c.name;
-      el.onclick=e=>{ if(e.target.classList.contains("ed")){openDialog(c);return;} if(t==="none"){openDialog(c);return;} play(c); };
+      el.onclick=e=>{ if(e.target.classList.contains("ed")||t==="none") return openDialog(c); play(c); };
       chList.append(el);
     }
   }
 }
 $("#search").oninput=renderList;
-
 function play(c){
-  current=c; renderList();
-  $("#chTitle").textContent=c.name;
+  current=c; renderList(); $("#chTitle").textContent=c.name;
   if(hls){hls.destroy();hls=null;}
   stage.innerHTML="";
   const t=srcType(c.url);
   if(t==="hls"){
-    const v=document.createElement("video");
-    v.controls=true; v.autoplay=true; v.playsInline=true; v.crossOrigin="anonymous";
-    stage.append(v);
-    if(window.Hls&&Hls.isSupported()){
-      hls=new Hls({backBufferLength:900, liveDurationInfinity:true});
-      hls.on(Hls.Events.ERROR,(_,d)=>{ if(d.fatal) toast("La fuente .m3u8 no se deja reproducir desde otro sitio. Usa el reproductor oficial (iframe)."); });
-      hls.loadSource(c.url); hls.attachMedia(v);
-    } else v.src=c.url;
+    const v=document.createElement("video"); v.controls=true; v.autoplay=true; v.playsInline=true; v.crossOrigin="anonymous"; stage.append(v);
+    if(window.Hls&&Hls.isSupported()){ hls=new Hls({backBufferLength:900}); hls.on(Hls.Events.ERROR,(_,d)=>{ if(d.fatal) toast("Esa fuente .m3u8 no se deja reproducir desde otro sitio."); }); hls.loadSource(c.url); hls.attachMedia(v); }
+    else v.src=c.url;
     v.play().catch(()=>{});
   } else {
-    const src = t==="youtube" ? youtubeEmbed(c.url) : c.url;
-    if(!src){ stage.innerHTML='<div class="empty">No pude convertir ese enlace de YouTube. Usa el enlace del video en vivo (watch?v=…) o el de canal /channel/UC…</div>'; return; }
-    const f=document.createElement("iframe");
-    f.src=src; f.allow="autoplay; fullscreen; encrypted-media; picture-in-picture"; f.allowFullscreen=true;
-    stage.append(f);
+    const src=t==="youtube"?youtubeEmbed(c.url):c.url;
+    if(!src){ stage.innerHTML='<div class="empty">No pude convertir ese enlace de YouTube.</div>'; return; }
+    const f=document.createElement("iframe"); f.src=src; f.allow="autoplay; fullscreen; encrypted-media; picture-in-picture"; f.allowFullscreen=true; stage.append(f);
   }
-  if(cap.active) rotate(); // nuevo tramo etiquetado con el canal nuevo
+  if(cap.active&&!cap.external) rotate();
 }
-
-/* ---------- Diálogo de canal ---------- */
 let editing=null;
-function openDialog(c){
-  editing=c||null;
-  $("#dlgTitle").textContent=c?"Editar canal":"Nuevo canal";
-  $("#fName").value=c?c.name:""; $("#fGroup").value=c?c.group:""; $("#fUrl").value=c?c.url:"";
-  $("#fDel").style.display=c?"":"none";
-  $("#dlg").showModal();
-}
+function openDialog(c){ editing=c||null; $("#dlgTitle").textContent=c?"Editar canal":"Nuevo canal";
+  $("#fName").value=c?c.name:""; $("#fGroup").value=c?c.group:""; $("#fUrl").value=c?c.url:""; $("#fDel").style.display=c?"":"none"; $("#dlg").showModal(); }
 $("#btnAdd").onclick=()=>openDialog(null);
 $("#fCancel").onclick=()=>$("#dlg").close();
 $("#fDel").onclick=()=>{ channels=channels.filter(x=>x!==editing); saveChannels(); renderList(); $("#dlg").close(); };
-$("#dlgForm").onsubmit=e=>{
-  e.preventDefault();
-  const name=$("#fName").value.trim(); if(!name) return;
+$("#dlgForm").onsubmit=e=>{ e.preventDefault(); const name=$("#fName").value.trim(); if(!name) return;
   const data={name,group:$("#fGroup").value.trim()||"Otros",url:$("#fUrl").value.trim()};
   if(editing) Object.assign(editing,data); else channels.push({id:"u"+Date.now(),...data});
-  saveChannels(); renderList(); $("#dlg").close();
-  const c=editing||channels[channels.length-1]; if(c.url) play(c);
-};
+  saveChannels(); renderList(); $("#dlg").close(); const c=editing||channels[channels.length-1]; if(c.url) play(c); };
 $("#btnExport").onclick=()=>download(new Blob([JSON.stringify(channels,null,2)],{type:"application/json"}),"canales-monitor-tv.json");
 $("#btnImport").onclick=()=>$("#fileImport").click();
-$("#fileImport").onchange=async e=>{
-  try{const a=JSON.parse(await e.target.files[0].text()); if(!Array.isArray(a)) throw 0; channels=a; saveChannels(); renderList(); toast("Lista importada");}
-  catch(_){toast("Archivo no válido");}
-  e.target.value="";
-};
+$("#fileImport").onchange=async e=>{ try{const a=JSON.parse(await e.target.files[0].text()); if(!Array.isArray(a)) throw 0; channels=a; saveChannels(); renderList(); toast("Lista importada");}catch(_){toast("Archivo no válido");} e.target.value=""; };
 $("#btnReset").onclick=()=>{ channels=structuredClone(DEFAULT_CHANNELS); saveChannels(); renderList(); toast("Lista restaurada"); };
 
 /* ============================== Búfer ============================== */
@@ -319,287 +287,290 @@ const MIME=["video/mp4;codecs=avc1.42E01E,mp4a.40.2","video/mp4;codecs=avc1,mp4a
   .find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m))||"";
 const EXT=MIME.startsWith("video/mp4")?"mp4":"webm";
 const SEG_MS=6000;
-const cap={active:false,stream:null,rec:null,timer:null,video:document.createElement("video")};
+// Reloj en un Worker: sigue a ritmo normal aunque esta pestaña quede en segundo plano
+const ticker=new Worker(URL.createObjectURL(new Blob([`setInterval(()=>postMessage(0),500)`],{type:"text/javascript"})));
+const cap={active:false,external:false,mode:"",stream:null,rec:null,lastRot:0,extName:"",crop:{x:0,y:0,w:1,h:1},video:document.createElement("video")};
 cap.video.muted=true; cap.video.playsInline=true;
-let segs=[]; // {t0,t1,blob,ch}
+let segs=[]; // {t0,t1,blob,ch,crop}
 let markIn=null, markOut=null;
 
-async function startCapture(otherTab=false){
-  if(!navigator.mediaDevices?.getDisplayMedia||!MIME){toast("Tu navegador no soporta la grabación. Usa Chrome o Edge actualizado.");return;}
+async function startCapture(external){
+  if(!navigator.mediaDevices?.getDisplayMedia||!MIME){toast("Tu navegador no soporta la grabación. Usa Chrome, Edge o Brave actualizado.");return;}
   let stream;
-  try{
-    stream=await navigator.mediaDevices.getDisplayMedia({
-      video:{frameRate:30}, audio:true,
-      preferCurrentTab:!otherTab, selfBrowserSurface:otherTab?"exclude":"include", surfaceSwitching:"exclude", systemAudio:"exclude"
-    });
-  }catch(e){toast("Permiso cancelado");return;}
+  try{ stream=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:30},audio:true,
+      preferCurrentTab:!external, selfBrowserSurface:external?"exclude":"include", surfaceSwitching:"exclude", systemAudio:"exclude"}); }
+  catch(e){toast("Permiso cancelado");return;}
   const track=stream.getVideoTracks()[0];
-  cap.external=otherTab;
-  if(otherTab){
-    cap.extName=(prompt("¿Qué canal estás viendo en esa pestaña? (para etiquetar el búfer)","CableGO")||"Pestaña externa").trim();
+  cap.external=external; cap.crop={x:0,y:0,w:1,h:1}; cap.mode="full";
+  if(!external){
+    try{
+      if(window.RestrictionTarget&&track.restrictTo){ await track.restrictTo(await RestrictionTarget.fromElement(stage)); cap.mode="element"; }
+      else if(window.CropTarget&&track.cropTo){ await track.cropTo(await CropTarget.fromElement(stage)); cap.mode="crop"; }
+    }catch(e){ stream.getTracks().forEach(t=>t.stop()); toast('En el diálogo elige "Esta pestaña". Para otra pestaña usa "Grabar otra pestaña".'); return; }
   }
-  if(!otherTab) try{
-    if(window.RestrictionTarget&&track.restrictTo){ await track.restrictTo(await RestrictionTarget.fromElement(stage)); }
-    else if(window.CropTarget&&track.cropTo){ await track.cropTo(await CropTarget.fromElement(stage)); }
-    else toast("Tu Chrome no permite recortar: se grabará la pestaña completa.");
-  }catch(e){
-    stream.getTracks().forEach(t=>t.stop());
-    toast('Elige "Esta pestaña" en el diálogo de Chrome para grabar solo el reproductor.');
-    return;
-  }
-  if(!stream.getAudioTracks().length) toast('Sin audio: vuelve a activar y marca "Compartir audio de la pestaña".');
+  // Si solo se puede recortar por zona, el retroceso no puede ir encima del visor (se grabaría)
+  document.body.classList.toggle("side",cap.mode==="crop");
+  if(cap.mode==="crop") $("#viewer").after(dvrBox); else $("#viewer").append(dvrBox);
+  if(!stream.getAudioTracks().length) toast('Se graba sin audio. Para tener sonido, detén y vuelve a activar marcando "Compartir audio".');
   cap.stream=stream; cap.active=true;
-  cap.video.srcObject=stream; cap.video.play().catch(()=>{});
+  cap.video.srcObject=stream; await cap.video.play().catch(()=>{});
   track.onended=stopCapture;
   rotate();
-  $("#btnCap").textContent="■ Detener búfer"; $("#btnCap").className="danger";
-  $("#recInd").classList.add("on");
+  setRecUI();
+  if(external){ await new Promise(r=>setTimeout(r,600)); openCrop(); }
 }
 function stopCapture(){
   if(!cap.active) return;
-  cap.active=false; clearTimeout(cap.timer);
-  if(cap.rec&&cap.rec.state!=="inactive") cap.rec.stop();
-  cap.rec=null;
-  cap.stream.getTracks().forEach(t=>t.stop()); cap.stream=null; cap.video.srcObject=null;
-  $("#btnCap").textContent="● Activar búfer (retroceso y clips)"; $("#btnCap").className="primary";
-  $("#recInd").classList.remove("on");
-  toast("Búfer detenido. Lo grabado sigue disponible hasta cerrar la pestaña.");
+  cap.active=false;
+  if(cap.rec&&cap.rec.state!=="inactive"){ cap.rec._t1=Date.now(); cap.rec.stop(); }
+  cap.rec=null; cap.stream.getTracks().forEach(t=>t.stop()); cap.stream=null; cap.video.srcObject=null;
+  setRecUI(); toast("Grabación detenida. Lo grabado sigue disponible hasta cerrar la pestaña.");
 }
-$("#btnCap").onclick=()=>cap.active?stopCapture():startCapture(false);
-$("#btnCapTab").onclick=()=>cap.active?stopCapture():startCapture(true);
+function setRecUI(){
+  const a=cap.active;
+  $("#btnCap").style.display=$("#btnCapTab").style.display=a?"none":"";
+  $("#btnStop").style.display=a?"":"none";
+  $("#btnCrop").style.display=a&&cap.external?"":"none";
+  $("#recInd").classList.toggle("on",a);
+  $("#recTxt").textContent=a?(cap.external?"Grabando: "+(cap.extName||"otra pestaña"):"Grabando búfer"):"";
+}
+$("#btnCap").onclick=()=>startCapture(false);
+$("#btnCapTab").onclick=()=>startCapture(true);
+$("#btnStop").onclick=stopCapture;
 
 function newRecorder(){
   const r=new MediaRecorder(cap.stream,{mimeType:MIME,videoBitsPerSecond:+$("#selQ").value,audioBitsPerSecond:128000});
-  const chunks=[]; r._t0=Date.now(); r._ch=cap.external?cap.extName:(current?current.name:"—");
+  const chunks=[]; r._t0=Date.now(); r._ch=cap.external?(cap.extName||"Otra pestaña"):(current?current.name:"—"); r._crop={...cap.crop};
   r.ondataavailable=e=>{ if(e.data.size) chunks.push(e.data); };
   r.onstop=()=>{
-    if(chunks.length){
-      segs.push({t0:r._t0,t1:r._t1||Date.now(),blob:new Blob(chunks,{type:MIME}),ch:r._ch});
-      prune(); onNewSeg();
-    }
+    if(chunks.length){ segs.push({t0:r._t0,t1:r._t1||Date.now(),blob:new Blob(chunks,{type:MIME}),ch:r._ch,crop:r._crop}); prune(); onNewSeg(); }
     r._cb&&r._cb();
   };
-  r.start();
-  return r;
+  r.start(); return r;
 }
-// Cierra el tramo actual y abre otro sin cortar la grabación
 function rotate(cb){
   if(!cap.active){cb&&cb();return;}
-  clearTimeout(cap.timer);
-  const old=cap.rec;
-  cap.rec=newRecorder();
+  const old=cap.rec; cap.rec=newRecorder(); cap.lastRot=Date.now();
   if(old&&old.state!=="inactive"){ old._t1=Date.now(); old._cb=cb; old.stop(); } else cb&&cb();
-  cap.timer=setTimeout(()=>rotate(),SEG_MS);
 }
-const flush=()=>new Promise(res=>rotate(res));
-function prune(){
-  const lim=Date.now()-(+$("#selBuf").value)*60000;
-  while(segs.length&&segs[0].t1<lim) segs.shift();
-}
+const flush=()=>new Promise(res=>cap.active?rotate(res):res());
+function prune(){ const lim=Date.now()-(+$("#selBuf").value)*60000; while(segs.length&&segs[0].t1<lim) segs.shift(); }
 $("#selBuf").onchange=prune;
 $("#selQ").onchange=()=>{ if(cap.active) rotate(); };
+ticker.onmessage=()=>{ if(cap.active&&Date.now()-cap.lastRot>=SEG_MS) rotate(); };
 
-/* ============================== Retroceso ============================== */
-const dvrV=$("#dvrVideo");
-const dvr={seg:null,url:null,waiting:false};
-const bufStart=()=>segs.length?segs[0].t0:null;
-const bufEnd=()=>segs.length?segs[segs.length-1].t1:null;
-function dvrNow(){ return dvr.seg ? dvr.seg.t0+dvrV.currentTime*1000 : null; }
-
-function dvrLoad(s,off,autoplay=true){
-  if(dvr.url) URL.revokeObjectURL(dvr.url);
-  dvr.seg=s; dvr.waiting=false; dvr.url=URL.createObjectURL(s.blob);
-  dvrV.src=dvr.url;
-  dvrV.onloadedmetadata=()=>{ if(off>0.05){ try{dvrV.currentTime=off;}catch(e){} } if(autoplay) dvrV.play().catch(()=>{}); };
+/* ---------- Recorte (para "otra pestaña") ---------- */
+let dragging=null;
+function openCrop(){
+  if(!cap.active) return;
+  $("#extName").value=cap.extName||"CableGO";
+  refreshCropImg(); showRect(cap.crop); $("#cropDlg").showModal();
 }
-function dvrSeek(T){
-  if(!segs.length){toast("Primero activa el búfer");return;}
+function refreshCropImg(){
+  const v=cap.video; if(!v.videoWidth) return;
+  const c=document.createElement("canvas"); c.width=v.videoWidth; c.height=v.videoHeight; c.getContext("2d").drawImage(v,0,0);
+  $("#cropImg").src=c.toDataURL("image/jpeg",.8);
+}
+function showRect(r){ const el=$("#cropRect"); if(!r||r.w>=1&&r.h>=1){el.style.display="none";return;}
+  Object.assign(el.style,{display:"block",left:r.x*100+"%",top:r.y*100+"%",width:r.w*100+"%",height:r.h*100+"%"}); }
+let pending=null;
+const wrap=$("#cropWrap");
+wrap.onpointerdown=e=>{ const b=wrap.getBoundingClientRect(); dragging={x:(e.clientX-b.left)/b.width,y:(e.clientY-b.top)/b.height}; wrap.setPointerCapture(e.pointerId); e.preventDefault(); };
+wrap.onpointermove=e=>{ if(!dragging) return; const b=wrap.getBoundingClientRect();
+  const x=Math.min(1,Math.max(0,(e.clientX-b.left)/b.width)), y=Math.min(1,Math.max(0,(e.clientY-b.top)/b.height));
+  pending={x:Math.min(x,dragging.x),y:Math.min(y,dragging.y),w:Math.abs(x-dragging.x),h:Math.abs(y-dragging.y)}; showRect(pending); };
+wrap.onpointerup=()=>{ dragging=null; };
+$("#cropRefresh").onclick=refreshCropImg;
+function applyCrop(r){
+  cap.extName=$("#extName").value.trim()||"Otra pestaña";
+  cap.crop=r; pending=null; $("#cropDlg").close(); setRecUI();
+  rotate(); // los tramos nuevos usan el recorte nuevo
+  if(dvr.on&&dvr.seg) setDvrCrop(dvr.seg.crop);
+}
+$("#cropOk").onclick=()=>{ const r=pending||cap.crop; if(r.w<0.05||r.h<0.05){toast("Arrastra un rectángulo más grande");return;} applyCrop(r); };
+$("#cropAll").onclick=()=>applyCrop({x:0,y:0,w:1,h:1});
+$("#btnCrop").onclick=openCrop;
+
+/* ============================== Retroceso (en el mismo visor) ============================== */
+const dvrV=$("#dvrVideo"), dvrBox=$("#dvrBox"), badge=$("#badge");
+const dvr={on:false,seg:null,url:null,waiting:false};
+const bufStart=()=>segs.length?segs[0].t0:null, bufEnd=()=>segs.length?segs[segs.length-1].t1:null;
+const dvrNow=()=>dvr.on&&dvr.seg?dvr.seg.t0+dvrV.currentTime*1000:null;
+
+function setDvrCrop(cr){
+  const W=dvrV.videoWidth||16, H=dvrV.videoHeight||9;
+  $("#dvrCrop").style.aspectRatio=`${cr.w*W} / ${cr.h*H}`;
+  Object.assign(dvrV.style,{width:100/cr.w+"%",height:100/cr.h+"%",left:-cr.x/cr.w*100+"%",top:-cr.y/cr.h*100+"%"});
+}
+function dvrLoad(s,off){
+  if(dvr.url) URL.revokeObjectURL(dvr.url);
+  dvr.seg=s; dvr.waiting=false; dvr.url=URL.createObjectURL(s.blob); dvrV.src=dvr.url;
+  dvrV.onloadedmetadata=()=>{ setDvrCrop(s.crop); if(off>0.05){ try{dvrV.currentTime=off;}catch(e){} } dvrV.play().catch(()=>{}); };
+}
+function enterDvr(){
+  dvr.on=true; dvrBox.classList.add("on");
+  dvrV.muted=false;
+}
+function goLive(){
+  dvr.on=false; dvr.seg=null; dvrV.pause(); dvrV.removeAttribute("src"); dvrV.load();
+  if(dvr.url){URL.revokeObjectURL(dvr.url);dvr.url=null;}
+  dvrBox.classList.remove("on");
+}
+async function dvrSeek(T){
+  if(!segs.length){ if(cap.active){await flush();} if(!segs.length){toast('Primero pulsa "Grabar" y espera unos segundos');return;} }
+  if(T>=bufEnd()-300){ if(cap.active) await flush(); }
   T=Math.max(bufStart(),Math.min(T,bufEnd()-300));
   const s=segs.find(x=>T>=x.t0&&T<x.t1)||segs.find(x=>x.t0>=T)||segs[segs.length-1];
-  dvrLoad(s,Math.max(0,(T-s.t0)/1000));
+  enterDvr(); dvrLoad(s,Math.max(0,(T-s.t0)/1000));
 }
 dvrV.addEventListener("ended",()=>{
-  const i=segs.indexOf(dvr.seg);
-  const nx=i>=0?segs[i+1]:segs[0];
-  if(nx) dvrLoad(nx,0); else dvr.waiting=true; // espera al siguiente tramo
+  const i=segs.indexOf(dvr.seg), nx=i>=0?segs[i+1]:segs[0];
+  if(nx) dvrLoad(nx,0); else dvr.waiting=true;
 });
 function onNewSeg(){
-  if(dvr.waiting){ const i=segs.indexOf(dvr.seg); const nx=segs[i+1]; if(nx) dvrLoad(nx,0); }
-  drawTimeline();
+  if(dvr.on&&dvr.waiting){ const i=segs.indexOf(dvr.seg), nx=segs[i+1]; if(nx) dvrLoad(nx,0); }
 }
-document.querySelectorAll("[data-back]").forEach(b=>b.onclick=async()=>{
-  const base=dvrNow()&&!dvrV.paused?dvrNow():Date.now();
-  if(!dvr.seg||dvrV.paused) await flush();
-  dvrSeek(base-(+b.dataset.back)*1000);
-});
-$("#btnFwd").onclick=()=>{ const n=dvrNow(); if(n) dvrSeek(n+10000); };
-$("#tl").oninput=e=>{
-  if(!segs.length) return;
-  const a=bufStart(), z=bufEnd();
-  dvrSeek(a+(z-a)*(+e.target.value/1000));
-};
+const viewTime=()=>dvr.on?dvrNow():Date.now();
+document.querySelectorAll("[data-back]").forEach(b=>b.onclick=()=>dvrSeek(viewTime()-(+b.dataset.back)*1000));
+$("#btnFwd").onclick=()=>{ if(!dvr.on) return; const t=dvrNow()+10000; if(t>=Date.now()-SEG_MS-1000) goLive(); else dvrSeek(t); };
+$("#btnLive").onclick=goLive;
+$("#btnPlay").onclick=()=>{ if(!dvr.on){ dvrSeek(Date.now()-1000); return; } dvrV.paused?dvrV.play():dvrV.pause(); };
+$("#tl").oninput=e=>{ if(!segs.length) return; const a=bufStart(), z=bufEnd(); dvrSeek(a+(z-a)*(+e.target.value/1000)); };
 
 /* ---------- Línea de tiempo ---------- */
-const tlC=$("#tlCanvas");
-const COLORS=["#3b6fd8","#2fb67c","#d4a72c","#c05bd6","#e07a3f","#4cc3d9","#e5484d"];
-const chColor={};
-function colorFor(ch){ return chColor[ch] ||= COLORS[Object.keys(chColor).length%COLORS.length]; }
+const tlC=$("#tlCanvas"), COLORS=["#3b6fd8","#2fb67c","#c05bd6","#e07a3f","#4cc3d9","#d4a72c","#e5484d"], chColor={};
+const colorFor=ch=>chColor[ch] ||= COLORS[Object.keys(chColor).length%COLORS.length];
 const fmt=t=>t?new Date(t).toLocaleTimeString("es-PE",{hour12:false}):"--:--:--";
-function drawTimeline(){
+function draw(){
   const w=tlC.clientWidth, h=tlC.clientHeight, dpr=devicePixelRatio||1;
-  tlC.width=w*dpr; tlC.height=h*dpr;
-  const g=tlC.getContext("2d"); g.scale(dpr,dpr); g.clearRect(0,0,w,h);
+  tlC.width=w*dpr; tlC.height=h*dpr; const g=tlC.getContext("2d"); g.scale(dpr,dpr);
   const head=$("#tlHead");
-  if(!segs.length){ head.style.display="none"; $("#tlStart").textContent=$("#tlEnd").textContent=$("#tlPos").textContent="--:--:--"; return; }
-  const a=bufStart(), z=Math.max(bufEnd(),a+1), X=t=>(t-a)/(z-a)*w;
-  for(const s of segs){ g.fillStyle=colorFor(s.ch); g.fillRect(X(s.t0),6,Math.max(1,X(s.t1)-X(s.t0)),h-12); }
-  // etiquetas de canal
-  g.fillStyle="#fff"; g.font="11px system-ui"; let lastCh=null;
-  for(const s of segs){ if(s.ch!==lastCh){ g.fillText(s.ch,X(s.t0)+4,h/2+4); lastCh=s.ch; } }
-  if(markIn||markOut){
-    g.fillStyle="rgba(255,255,255,.25)";
-    const i=markIn??a, o=markOut??z; g.fillRect(X(Math.min(i,o)),0,Math.abs(X(o)-X(i)),h);
+  if(!segs.length&&!cap.active){ head.style.display="none"; $("#tlStart").textContent=$("#tlEnd").textContent="--:--:--"; }
+  else{
+    const now=Date.now(), a=bufStart()||now-1000, z=cap.active?now:Math.max(bufEnd(),a+1), X=t=>(t-a)/(z-a)*w;
+    for(const s of segs){ g.fillStyle=colorFor(s.ch); g.fillRect(X(s.t0),5,Math.max(1,X(s.t1)-X(s.t0)+.5),h-10); }
+    if(cap.active){ const e=bufEnd()||a; g.fillStyle="#e5484d66"; g.fillRect(X(e),5,w-X(e),h-10); }
+    g.fillStyle="#fff"; g.font="11px system-ui"; let last=null;
+    for(const s of segs){ if(s.ch!==last){ g.fillText(s.ch,X(s.t0)+4,h/2+4); last=s.ch; } }
+    if(markIn||markOut){ const i=markIn??markOut, o=markOut??markIn; g.fillStyle="rgba(212,167,44,.35)"; g.fillRect(X(Math.min(i,o)),0,Math.max(2,Math.abs(X(o)-X(i))),h);
+      g.fillStyle="#d4a72c"; if(markIn) g.fillRect(X(markIn)-1,0,2,h); if(markOut) g.fillRect(X(markOut)-1,0,2,h); }
+    const p=viewTime(); head.style.display="block"; head.style.left=Math.max(0,Math.min(w-3,X(p)))+"px";
+    $("#tlStart").textContent=fmt(a); $("#tlEnd").textContent=cap.active?"ahora":fmt(z);
   }
-  const p=dvrNow();
-  head.style.display=p?"block":"none";
-  if(p){ head.style.left=Math.max(0,Math.min(w-2,X(p)))+"px"; }
-  $("#tlStart").textContent=fmt(a); $("#tlEnd").textContent=fmt(bufEnd()); $("#tlPos").textContent=p?"▶ "+fmt(p):"--:--:--";
+  // Insignia del visor
+  if(dvr.on&&dvr.seg){ const p=dvrNow(), behind=Math.round((Date.now()-p)/1000);
+    badge.className="dvr"; badge.textContent=`⏪ ${fmt(p)} · ${behind>=60?Math.floor(behind/60)+" min "+(behind%60)+" s":behind+" s"} atrás${dvrV.paused?" · pausa":""}`; }
+  else { badge.className="live"; badge.textContent="● EN VIVO"; }
+  // Estado
+  if(segs.length){ const mb=segs.reduce((s,x)=>s+x.blob.size,0)/1048576, min=(bufEnd()-bufStart())/60000;
+    $("#bufStat").textContent=`${min.toFixed(1)} min guardados · ${mb.toFixed(0)} MB`;
+    $("#tlInfo").textContent="Clic en la barra para ir a ese momento"; }
+  else { $("#bufStat").textContent=cap.active?"Grabando… en unos segundos podrás retroceder":"Búfer vacío";
+    $("#tlInfo").textContent=cap.active?"Preparando…":'Pulsa "Grabar" para poder retroceder y sacar clips'; }
+  $("#inOut").textContent=markIn||markOut?`${markIn?fmt(markIn):"…"} → ${markOut?fmt(markOut):"…"}`:"";
+  $("#btnClip").disabled=!(markIn&&markOut&&Math.abs(markOut-markIn)>500);
 }
-function updateStats(){
-  if(!segs.length&&!cap.active){ $("#bufStat").textContent="Búfer inactivo"; return; }
-  const mb=segs.reduce((s,x)=>s+x.blob.size,0)/1048576;
-  const min=segs.length?(bufEnd()-bufStart())/60000:0;
-  $("#bufStat").textContent=`${min.toFixed(1)} min guardados · ${mb.toFixed(0)} MB en memoria · ${EXT.toUpperCase()}`;
-}
-setInterval(()=>{ drawTimeline(); updateStats(); },500);
-addEventListener("resize",drawTimeline);
+setInterval(draw,250);
 
-/* ============================== Capturas ============================== */
-function stamp(){ const d=new Date(); const p=n=>String(n).padStart(2,"0"); return `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`; }
+/* ============================== Fotos ============================== */
+function stamp(t=Date.now()){ const d=new Date(t), p=n=>String(n).padStart(2,"0"); return `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`; }
 const slug=s=>(s||"canal").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^\w]+/g,"-").replace(/^-|-$/g,"").toLowerCase();
-function grabFrom(video,chName){
-  if(!video||video.readyState<2||!video.videoWidth){toast("No hay imagen disponible todavía");return;}
-  const c=document.createElement("canvas"); c.width=video.videoWidth; c.height=video.videoHeight;
-  c.getContext("2d").drawImage(video,0,0);
-  c.toBlob(b=>{ const name=`captura_${slug(chName)}_${stamp()}.png`; download(b,name); addDone(name,b,true); },"image/png");
+function grab(video,crop,ch,t){
+  if(!video||video.readyState<2||!video.videoWidth){toast("Aún no hay imagen");return;}
+  const W=video.videoWidth,H=video.videoHeight, sx=crop.x*W, sy=crop.y*H, sw=crop.w*W, sh=crop.h*H;
+  const c=document.createElement("canvas"); c.width=Math.round(sw); c.height=Math.round(sh);
+  c.getContext("2d").drawImage(video,sx,sy,sw,sh,0,0,c.width,c.height);
+  c.toBlob(b=>{ const name=`foto_${slug(ch)}_${stamp(t)}.png`; download(b,name); addItem(name,b,true); toast("📷 Foto guardada"); },"image/png");
 }
-function shotLive(){
-  if(cap.active) return grabFrom(cap.video,current?.name);
-  const v=stage.querySelector("video");
-  if(v){ try{ return grabFrom(v,current?.name);}catch(e){} }
-  toast('Para capturar fotogramas de reproductores oficiales, primero pulsa "Activar búfer".');
+function shot(){
+  if(dvr.on&&dvr.seg) return grab(dvrV,dvr.seg.crop,dvr.seg.ch,dvrNow());
+  if(cap.active) return grab(cap.video,cap.crop,cap.external?cap.extName:current?.name,Date.now());
+  const v=stage.querySelector("video"); if(v){ try{ return grab(v,{x:0,y:0,w:1,h:1},current?.name,Date.now()); }catch(e){} }
+  toast('Para sacar fotos de este canal, primero pulsa "Grabar este reproductor".');
 }
-$("#btnShot").onclick=shotLive;
-$("#btnShotDvr").onclick=()=>{ if(!dvr.seg){toast("Primero retrocede a algún momento");return;} grabFrom(dvrV,dvr.seg.ch+"_"+fmt(dvrNow()).replace(/:/g,"")); };
-addEventListener("keydown",e=>{
-  if(e.target.matches("input,select,textarea")||$("#dlg").open) return;
-  if(e.key==="s"||e.key==="S") shotLive();
-  if(e.key==="ArrowLeft"&&dvr.seg){ dvrSeek(dvrNow()-10000); }
-  if(e.key==="ArrowRight"&&dvr.seg){ dvrSeek(dvrNow()+10000); }
-});
+$("#btnShot").onclick=shot;
 
 /* ============================== Clips ============================== */
 document.querySelectorAll("[data-last]").forEach(b=>b.onclick=async()=>{
-  if(!cap.active&&!segs.length){toast("Primero activa el búfer");return;}
-  const T1=Date.now(); await flush();
-  const T0=Math.max(bufStart(),T1-(+b.dataset.last)*1000);
-  exportClip(T0,Math.min(T1,bufEnd()));
+  if(!cap.active&&!segs.length){toast('Primero pulsa "Grabar"');return;}
+  const T1=viewTime(); if(!dvr.on) await flush();
+  exportClip(Math.max(bufStart(),T1-(+b.dataset.last)*1000),Math.min(T1,bufEnd()));
 });
-// Si estás viendo un retroceso, marca ese momento; si no, marca el "ahora" del en vivo
-const markTime=()=>dvr.seg?dvrNow():Date.now();
-$("#btnIn").onclick=()=>{ markIn=markTime(); updMarks(); };
-$("#btnOut").onclick=async()=>{ markOut=markTime(); if(cap.active&&markOut>(bufEnd()||0)) await flush(); updMarks(); };
-function updMarks(){
-  $("#inOut").textContent=`${markIn?fmt(markIn):"—"} → ${markOut?fmt(markOut):"—"}`;
-  $("#btnClip").disabled=!(markIn&&markOut&&Math.abs(markOut-markIn)>500);
-  drawTimeline();
-}
-$("#btnClip").onclick=async()=>{
-  let a=Math.min(markIn,markOut), z=Math.max(markIn,markOut);
-  if(z>bufEnd()&&cap.active) await flush();
-  exportClip(a,z);
-};
+$("#btnIn").onclick=()=>{ markIn=viewTime(); if(markOut&&markOut<=markIn) markOut=null; toast("Inicio marcado: "+fmt(markIn)); };
+$("#btnOut").onclick=async()=>{ markOut=viewTime(); if(!dvr.on) await flush(); toast("Fin marcado: "+fmt(markOut)); };
+$("#btnClip").onclick=async()=>{ const a=Math.min(markIn,markOut), z=Math.max(markIn,markOut); if(z>(bufEnd()||0)) await flush(); await exportClip(a,z); markIn=markOut=null; };
 
 const once=(el,ev)=>new Promise(r=>el.addEventListener(ev,r,{once:true}));
+let exporting=0;
 async function exportClip(T0,T1){
   const list=segs.filter(s=>s.t1>T0&&s.t0<T1);
-  if(!list.length){toast("Ese tramo ya no está en el búfer");return;}
-  const chName=list[0].ch;
-  const name=`clip_${slug(chName)}_${stamp()}_${Math.round((T1-T0)/1000)}s.${EXT}`;
-  const job=addJob(name);
-  const v=document.createElement("video"); v.playsInline=true; v.preload="auto";
-  const actx=new AudioContext(); await actx.resume();
-  const dest=actx.createMediaStreamDestination();
-  actx.createMediaElementSource(v).connect(dest); // no va a los parlantes: no se mezcla en el búfer
-  v.src=URL.createObjectURL(list[0].blob); await once(v,"loadedmetadata");
-  const c=document.createElement("canvas"); c.width=v.videoWidth||1280; c.height=v.videoHeight||720;
-  const g=c.getContext("2d");
-  let drawing=true;
-  const draw=()=>{ if(!drawing) return; if(v.readyState>=2) g.drawImage(v,0,0,c.width,c.height); setTimeout(draw,1000/30); };
-  draw();
-  const out=new MediaStream([...c.captureStream(30).getVideoTracks(),...dest.stream.getAudioTracks()]);
-  const rec=new MediaRecorder(out,{mimeType:MIME,videoBitsPerSecond:+$("#selQ").value});
-  const chunks=[]; rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
-  const total=T1-T0; let done=0;
-  for(let i=0;i<list.length;i++){
-    const s=list[i];
-    const a=Math.max(0,(T0-s.t0)/1000), b=(Math.min(T1,s.t1)-s.t0)/1000;
-    if(i>0){ URL.revokeObjectURL(v.src); v.src=URL.createObjectURL(s.blob); await once(v,"loadedmetadata"); }
-    if(a>0.05){ v.currentTime=a; await once(v,"seeked"); }
-    if(rec.state==="inactive") rec.start(1000); else rec.resume();
-    await v.play().catch(()=>{});
-    await new Promise(res=>{
-      let fin=false; const end=()=>{ if(!fin){fin=true;res();} };
-      v.onended=end;
-      const chk=()=>{ if(fin) return; job.prog.value=Math.min(1,(done+(v.currentTime-a)*1000)/total);
-        if(v.currentTime>=b-0.03) end(); else setTimeout(chk,40); };
-      chk();
-    });
-    v.pause(); rec.pause(); done+=(b-a)*1000;
-  }
-  rec.resume(); rec.stop(); await once(rec,"stop");
-  drawing=false; URL.revokeObjectURL(v.src); actx.close();
-  const blob=new Blob(chunks,{type:MIME});
-  download(blob,name);
-  finishJob(job,blob,name);
+  if(!list.length||T1-T0<500){toast("Ese tramo no está en el búfer");return;}
+  const ch=list[0].ch, crop=list[0].crop;
+  const name=`clip_${slug(ch)}_${stamp(T0)}_${Math.round((T1-T0)/1000)}s.${EXT}`;
+  const job=addJob(name); exporting++;
+  try{
+    const v=document.createElement("video"); v.playsInline=true; v.preload="auto";
+    const actx=new AudioContext(); await actx.resume();
+    const dest=actx.createMediaStreamDestination(); actx.createMediaElementSource(v).connect(dest); // no suena por los parlantes
+    v.src=URL.createObjectURL(list[0].blob); await once(v,"loadedmetadata");
+    const W=v.videoWidth||1280,H=v.videoHeight||720;
+    const c=document.createElement("canvas"); c.width=Math.round(crop.w*W/2)*2; c.height=Math.round(crop.h*H/2)*2;
+    const g=c.getContext("2d"); let on=true;
+    const paint=()=>{ if(!on) return; if(v.readyState>=2) g.drawImage(v,crop.x*v.videoWidth,crop.y*v.videoHeight,crop.w*v.videoWidth,crop.h*v.videoHeight,0,0,c.width,c.height); };
+    const iv=setInterval(paint,1000/30);
+    const out=new MediaStream([...c.captureStream(30).getVideoTracks(),...dest.stream.getAudioTracks()]);
+    const rec=new MediaRecorder(out,{mimeType:MIME,videoBitsPerSecond:+$("#selQ").value});
+    const chunks=[]; rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+    const total=T1-T0; let done=0;
+    for(let i=0;i<list.length;i++){
+      const s=list[i], a=Math.max(0,(T0-s.t0)/1000), b=(Math.min(T1,s.t1)-s.t0)/1000;
+      if(i>0){ URL.revokeObjectURL(v.src); v.src=URL.createObjectURL(s.blob); await once(v,"loadedmetadata"); }
+      if(a>0.05){ v.currentTime=a; await once(v,"seeked"); }
+      paint();
+      if(rec.state==="inactive") rec.start(1000); else rec.resume();
+      await v.play().catch(()=>{});
+      await new Promise(res=>{ let fin=false; const end=()=>{ if(!fin){fin=true;res();} }; v.onended=end;
+        const chk=()=>{ if(fin) return; job.prog.value=Math.min(1,(done+(v.currentTime-a)*1000)/total); if(v.currentTime>=b-0.03) end(); else setTimeout(chk,40); }; chk(); });
+      v.pause(); rec.pause(); done+=(b-a)*1000;
+    }
+    rec.resume(); rec.stop(); await once(rec,"stop");
+    on=false; clearInterval(iv); URL.revokeObjectURL(v.src); actx.close();
+    const blob=new Blob(chunks,{type:MIME});
+    download(blob,name); finishJob(job,blob,name); toast("✂ Clip guardado en Descargas");
+  }catch(e){ job.el.querySelector(".nm").textContent=name+" — error al exportar"; console.error(e); }
+  exporting--;
 }
 
-/* ---------- Lista de capturas/clips ---------- */
+/* ---------- Lista de fotos y clips ---------- */
 const jobsEl=$("#jobs");
-function clearEmpty(){ const e=jobsEl.querySelector(".stat"); if(e) e.remove(); }
-function addJob(name){
-  clearEmpty();
-  const el=document.createElement("div"); el.className="job";
+const clearEmpty=()=>{ const e=jobsEl.querySelector(".stat"); if(e) e.remove(); };
+function addJob(name){ clearEmpty(); const el=document.createElement("div"); el.className="job";
   el.innerHTML=`<span>🎬</span><span class="nm"></span><progress max="1" value="0"></progress>`;
-  el.querySelector(".nm").textContent=name+" — exportando…";
-  jobsEl.prepend(el);
-  return {el,prog:el.querySelector("progress")};
-}
-function finishJob(job,blob,name){
-  job.el.innerHTML=`<span>🎬</span><span class="nm"></span><a>Descargar de nuevo</a>`;
+  el.querySelector(".nm").textContent=name+" — preparando (tarda lo que dura el clip)…"; jobsEl.prepend(el); return {el,prog:el.querySelector("progress")}; }
+function finishJob(job,blob,name){ job.el.innerHTML=`<span>🎬</span><span class="nm"></span><a>Descargar otra vez</a>`;
   job.el.querySelector(".nm").textContent=`${name} (${(blob.size/1048576).toFixed(1)} MB)`;
-  const a=job.el.querySelector("a"); a.href=URL.createObjectURL(blob); a.download=name;
-}
-function addDone(name,blob,isImg){
-  clearEmpty();
-  const el=document.createElement("div"); el.className="job";
-  const url=URL.createObjectURL(blob);
-  el.innerHTML=(isImg?`<img alt="">`:`<span>🎬</span>`)+`<span class="nm"></span><a>Descargar de nuevo</a>`;
-  if(isImg) el.querySelector("img").src=url;
-  el.querySelector(".nm").textContent=name;
-  const a=el.querySelector("a"); a.href=url; a.download=name;
-  jobsEl.prepend(el);
-}
+  const a=job.el.querySelector("a"); a.href=URL.createObjectURL(blob); a.download=name; }
+function addItem(name,blob,isImg){ clearEmpty(); const el=document.createElement("div"); el.className="job"; const url=URL.createObjectURL(blob);
+  el.innerHTML=(isImg?`<img alt="">`:`<span>🎬</span>`)+`<span class="nm"></span><a>Descargar otra vez</a>`;
+  if(isImg) el.querySelector("img").src=url; el.querySelector(".nm").textContent=name;
+  const a=el.querySelector("a"); a.href=url; a.download=name; jobsEl.prepend(el); }
 
-/* ============================== Utilidades ============================== */
-function download(blob,name){
-  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name;
-  document.body.append(a); a.click(); a.remove();
-  setTimeout(()=>URL.revokeObjectURL(a.href),60000);
-}
-let toastT;
-function toast(msg){ const t=$("#toast"); t.textContent=msg; t.style.display="block"; clearTimeout(toastT); toastT=setTimeout(()=>t.style.display="none",4500); }
-addEventListener("beforeunload",e=>{ if(cap.active||segs.length){ e.preventDefault(); e.returnValue=""; } });
+/* ============================== Atajos y utilidades ============================== */
+addEventListener("keydown",e=>{
+  if(e.target.matches("input,select,textarea")||document.querySelector("dialog[open]")) return;
+  const k=e.key.toLowerCase();
+  if(k==="s") shot();
+  else if(k==="i") $("#btnIn").click();
+  else if(k==="o") $("#btnOut").click();
+  else if(e.key==="ArrowLeft"){ e.preventDefault(); dvrSeek(viewTime()-10000); }
+  else if(e.key==="ArrowRight"&&dvr.on){ e.preventDefault(); $("#btnFwd").click(); }
+  else if(e.key===" "){ e.preventDefault(); $("#btnPlay").click(); }
+  else if(e.key==="Escape"&&dvr.on) goLive();
+});
+function download(blob,name){ const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name;
+  document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),60000); }
+let toastT; function toast(m){ const t=$("#toast"); t.textContent=m; t.style.display="block"; clearTimeout(toastT); toastT=setTimeout(()=>t.style.display="none",4500); }
+addEventListener("beforeunload",e=>{ if(cap.active||segs.length||exporting){ e.preventDefault(); e.returnValue=""; } });
 
 renderList();
 const first=channels.find(c=>c.url); if(first) play(first);
