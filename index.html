@@ -215,14 +215,29 @@ const DEFAULT_CHANNELS=[
   ["TV Perú","IRTP (estatal)","https://irtp-player.iblups.net/tvperuhd"],
   ["Canal IPe","IRTP (estatal)","https://irtp-player.iblups.net/canalipe"],
   ["Radio Nacional","IRTP (estatal)","https://irtp-player.iblups.net/radionacional"],
-  ...["América TV","Latina","ATV","ATV+","Panamericana TV","Willax","RPP","Exitosa TV","Global","La Tele","PBO","BHTV"].map(n=>[n,"Señal abierta Lima",""]),
+  ["ATV","Señal abierta Lima","https://ddycmnicl95kp.cloudfront.net/live/1wk5g7itgjof/master.m3u8"],
+  ["ATV (señal alterna)","Señal abierta Lima","https://ddycmnicl95kp.cloudfront.net/live/rxpkq0a6hqzq/master.m3u8"],
+  ["ATV+","Señal abierta Lima","https://ddycmnicl95kp.cloudfront.net/live/32nynqn38go4/master.m3u8"],
+  ["Panamericana TV","Señal abierta Lima","https://geo.dailymotion.com/player/x1ks1a.html?video=k1EZEkMRPaLsNzN3o8y&autoplay=1"],
+  ["PBO","Señal abierta Lima","https://www.youtube.com/watch?v=PHeaWuFStac"],
+  ["Latina","Abrir en otra pestaña","https://www.latina.pe/vivo/latina/",true],
+  ["Exitosa TV","Abrir en otra pestaña","https://www.exitosanoticias.pe/tv/envivo",true],
+  ...["América TV","Willax","RPP","Global","La Tele","BHTV"].map(n=>[n,"Señal abierta Lima",""]),
   ...["Latina Noticias","Congreso TV","Justicia TV","La Noticia TV","TV Libertad","RCR","JuntosTV","Nativa","USMP TV","CTV","Ovación"].map(n=>[n,"Noticias e institucionales",""]),
-].map(([name,group,url],i)=>({id:"c"+i,name,group,url}));
-const LS_KEY="monitorTV.channels.v1";
-function loadChannels(){ try{const s=localStorage.getItem(LS_KEY); if(s){const a=JSON.parse(s); if(Array.isArray(a)) return a;}}catch(e){} return structuredClone(DEFAULT_CHANNELS); }
+].map(([name,group,url,tab],i)=>({id:"c"+i,name,group,url,...(tab?{tab:true}:{})}));
+const LS_KEY="monitorTV.channels.v2";
+function loadChannels(){
+  try{const s=localStorage.getItem(LS_KEY); if(s){const a=JSON.parse(s); if(Array.isArray(a)) return a;}}catch(e){}
+  // Si había una lista de la versión anterior, conserva lo que agregaste y suma los canales nuevos
+  let list=structuredClone(DEFAULT_CHANNELS);
+  try{const old=JSON.parse(localStorage.getItem("monitorTV.channels.v1")||"null");
+    if(Array.isArray(old)){ for(const o of old){ if(!o.url) continue; const d=list.find(x=>x.name===o.name); if(d){ if(!d.url) d.url=o.url; } else list.push(o); } }
+  }catch(e){}
+  return list;
+}
 function saveChannels(){ try{localStorage.setItem(LS_KEY,JSON.stringify(channels));}catch(e){} }
 let channels=loadChannels(), current=null, hls=null;
-const srcType=u=>!u?"none":/\.m3u8(\?|$)/i.test(u)?"hls":/youtube\.com|youtu\.be/i.test(u)?"youtube":"iframe";
+const srcType=(u,c)=>c&&c.tab?"pestaña":!u?"none":/\.m3u8(\?|$)/i.test(u)?"hls":/youtube\.com|youtu\.be/i.test(u)?"youtube":"iframe";
 function youtubeEmbed(url){
   try{ const u=new URL(url);
     if(u.hostname.includes("youtu.be")) return "https://www.youtube.com/embed/"+u.pathname.slice(1)+"?autoplay=1";
@@ -240,7 +255,7 @@ function renderList(){
   for(const [g,list] of Object.entries(groups)){
     const h=document.createElement("div"); h.className="grp"; h.textContent=g; chList.append(h);
     for(const c of list){
-      const t=srcType(c.url), el=document.createElement("div");
+      const t=srcType(c.url,c), el=document.createElement("div");
       el.className="ch"+(t==="none"?" nosrc":"")+(current&&current.id===c.id?" on":"");
       el.innerHTML=`<span class="dot"></span><span class="nm"></span><span class="tp">${t==="none"?"sin fuente":t}</span><button class="ed" title="Editar">✎</button>`;
       el.querySelector(".nm").textContent=c.name;
@@ -254,18 +269,30 @@ function play(c){
   current=c; renderList(); $("#chTitle").textContent=c.name;
   if(hls){hls.destroy();hls=null;}
   stage.innerHTML="";
-  const t=srcType(c.url);
+  const t=srcType(c.url,c);
+  if(t==="pestaña"){
+    stage.innerHTML=`<div class="empty"><div><p style="font-size:16px;color:#e8edf7;margin:0 0 6px"></p>
+      <p style="margin:0 0 14px">Este canal no permite verse dentro de otra página.<br>Ábrelo en su web oficial y grábalo con "Grabar otra pestaña".</p>
+      <button class="primary" id="openTab">↗ Abrir señal oficial</button> <button id="openRec">⧉ Grabar otra pestaña</button></div></div>`;
+    stage.querySelector("p").textContent=c.name;
+    $("#openTab").onclick=()=>window.open(c.url,"_blank");
+    $("#openRec").onclick=()=>{ $("#extName").value=c.name; startCapture(true,c.name); };
+    if(cap.active&&cap.mode==="direct") stopCapture();
+    return;
+  }
   if(t==="hls"){
     const v=document.createElement("video"); v.controls=true; v.autoplay=true; v.playsInline=true; v.crossOrigin="anonymous"; stage.append(v);
     if(window.Hls&&Hls.isSupported()){ hls=new Hls({backBufferLength:900}); hls.on(Hls.Events.ERROR,(_,d)=>{ if(d.fatal) toast("Esa fuente .m3u8 no se deja reproducir desde otro sitio."); }); hls.loadSource(c.url); hls.attachMedia(v); }
     else v.src=c.url;
-    v.play().catch(()=>{});
+    v.muted=false; v.play().catch(()=>{ v.muted=true; v.play().catch(()=>{}); });
+    if(cap.active&&cap.mode==="direct") attachDirect(v);
   } else {
     const src=t==="youtube"?youtubeEmbed(c.url):c.url;
     if(!src){ stage.innerHTML='<div class="empty">No pude convertir ese enlace de YouTube.</div>'; return; }
     const f=document.createElement("iframe"); f.src=src; f.allow="autoplay; fullscreen; encrypted-media; picture-in-picture"; f.allowFullscreen=true; stage.append(f);
   }
-  if(cap.active&&!cap.external) rotate();
+  if(cap.active&&cap.mode==="direct"){ stopCapture(); toast('Este canal se graba distinto: pulsa "Grabar este reproductor" otra vez.'); }
+  else if(cap.active&&!cap.external) rotate();
 }
 let editing=null;
 function openDialog(c){ editing=c||null; $("#dlgTitle").textContent=c?"Editar canal":"Nuevo canal";
@@ -294,7 +321,24 @@ cap.video.muted=true; cap.video.playsInline=true;
 let segs=[]; // {t0,t1,blob,ch,crop}
 let markIn=null, markOut=null;
 
-async function startCapture(external){
+// Canales .m3u8 que permiten acceso: se graba el video directamente, sin compartir pantalla
+function directStream(v){ return new Promise(res=>{ const go=()=>res(v.captureStream?v.captureStream():v.mozCaptureStream()); v.readyState>=3?go():v.addEventListener("playing",go,{once:true}); }); }
+async function attachDirect(v){
+  const s=await directStream(v); if(!cap.active||cap.mode!=="direct") return;
+  cap.stream=s; cap.video.srcObject=s; cap.video.play().catch(()=>{}); rotate();
+}
+async function startCapture(external,extName){
+  const hv=stage.querySelector("video");
+  if(!external&&hv&&srcType(current?.url,current)==="hls"&&MIME){
+    try{
+      const s=await directStream(hv);
+      cap.external=false; cap.crop={x:0,y:0,w:1,h:1}; cap.mode="direct"; cap.stream=s; cap.active=true;
+      document.body.classList.remove("side"); $("#viewer").append(dvrBox);
+      cap.video.srcObject=s; cap.video.play().catch(()=>{});
+      rotate(); setRecUI(); toast("Grabando directo de la señal (sin compartir pantalla)"); return;
+    }catch(e){ console.warn(e); }
+  }
+  if(extName) cap.extName=extName;
   if(!navigator.mediaDevices?.getDisplayMedia||!MIME){toast("Tu navegador no soporta la grabación. Usa Chrome, Edge o Brave actualizado.");return;}
   let stream;
   try{ stream=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:30},audio:true,
@@ -323,7 +367,7 @@ function stopCapture(){
   if(!cap.active) return;
   cap.active=false;
   if(cap.rec&&cap.rec.state!=="inactive"){ cap.rec._t1=Date.now(); cap.rec.stop(); }
-  cap.rec=null; cap.stream.getTracks().forEach(t=>t.stop()); cap.stream=null; cap.video.srcObject=null;
+  cap.rec=null; if(cap.mode!=="direct") cap.stream.getTracks().forEach(t=>t.stop()); cap.stream=null; cap.video.srcObject=null; cap.mode="";
   setRecUI(); toast("Grabación detenida. Lo grabado sigue disponible hasta cerrar la pestaña.");
 }
 function setRecUI(){
