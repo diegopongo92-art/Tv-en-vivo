@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monitor TV · uso personal</title>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
+<style>
+:root{
+  --bg:#0b1324; --panel:#111c33; --panel2:#16233f; --line:#22325a;
+  --text:#e8edf7; --muted:#8fa0c2; --gold:#d4a72c; --red:#e5484d; --green:#2fb67c;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,select,input{font:inherit;color:inherit}
+button{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 11px;cursor:pointer;white-space:nowrap}
+button:hover{border-color:var(--gold)}
+button.primary{background:var(--gold);color:#1a1300;border-color:var(--gold);font-weight:600}
+button.danger{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
+button:disabled{opacity:.45;cursor:not-allowed}
+select,input[type=text],input[type=url]{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 9px}
+.app{display:grid;grid-template-columns:270px 1fr;height:100vh}
+aside{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+aside header{padding:14px;border-bottom:1px solid var(--line)}
+aside h1{font-size:16px;margin:0 0 10px;color:var(--gold);letter-spacing:.3px}
+aside .tools{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+aside .tools button{padding:5px 8px;font-size:12px}
+#search{width:100%}
+#chList{overflow:auto;flex:1;padding:6px}
+.grp{font-size:11px;text-transform:uppercase;color:var(--muted);margin:12px 8px 4px;letter-spacing:.6px}
+.ch{display:flex;align-items:center;gap:8px;padding:8px;border-radius:8px;cursor:pointer;border:1px solid transparent}
+.ch:hover{background:var(--panel2)}
+.ch.on{background:var(--panel2);border-color:var(--gold)}
+.ch .dot{width:8px;height:8px;border-radius:50%;background:var(--green);flex:none}
+.ch.nosrc .dot{background:#4b5878}
+.ch .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ch .tp{font-size:10px;color:var(--muted);text-transform:uppercase}
+.ch .ed{opacity:0;padding:2px 6px;font-size:11px}
+.ch:hover .ed{opacity:1}
+main{overflow:auto;padding:16px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.bar .title{font-size:18px;font-weight:600;margin-right:auto}
+.rec-ind{display:none;align-items:center;gap:6px;color:var(--red);font-weight:600}
+.rec-ind.on{display:flex}
+.rec-ind i{width:10px;height:10px;border-radius:50%;background:var(--red);animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.25}}
+/* Lo que está dentro de #stage es lo que se graba */
+#stage{position:relative;width:100%;max-width:1100px;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden;isolation:isolate;transform-style:flat}
+#stage iframe,#stage video{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
+#stage .empty{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);text-align:center;padding:20px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;max-width:1100px}
+.card h2{margin:0 0 10px;font-size:15px;display:flex;align-items:center;gap:8px}
+.card h2 small{color:var(--muted);font-weight:400}
+.dvr{display:grid;grid-template-columns:minmax(0,520px) 1fr;gap:14px}
+#dvrVideo{width:100%;aspect-ratio:16/9;background:#000;border-radius:8px}
+.tl-wrap{position:relative;height:34px;margin:6px 0 2px}
+#tlCanvas{position:absolute;inset:0;width:100%;height:100%;border-radius:6px;background:var(--panel2)}
+#tl{position:absolute;inset:0;width:100%;margin:0;opacity:0;cursor:pointer}
+#tlHead{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--gold);pointer-events:none}
+.tl-labels{display:flex;justify-content:space-between;color:var(--muted);font-size:12px}
+.mono{font-variant-numeric:tabular-nums;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.lbl{color:var(--muted);font-size:12px;min-width:84px}
+.stat{color:var(--muted);font-size:12px}
+.jobs{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.job{display:flex;align-items:center;gap:10px;background:var(--panel2);border-radius:8px;padding:7px 10px;font-size:13px}
+.job .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.job progress{width:120px}
+.job img{width:64px;height:36px;object-fit:cover;border-radius:4px}
+.job a{color:var(--gold)}
+.help{color:var(--muted);font-size:13px}
+.help ol{margin:6px 0 0 18px;padding:0}
+.help b{color:var(--text)}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#000c;border:1px solid var(--line);padding:10px 16px;border-radius:10px;display:none;z-index:50;max-width:90vw}
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:18px;width:min(520px,92vw)}
+dialog::backdrop{background:#000a}
+dialog label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
+dialog input,dialog select{width:100%}
+dialog .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+@media (max-width:900px){.app{grid-template-columns:1fr;height:auto}aside{max-height:40vh}.dvr{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <header>
+      <h1>📺 Monitor TV</h1>
+      <input id="search" type="text" placeholder="Buscar canal…">
+      <div class="tools">
+        <button id="btnAdd">+ Canal</button>
+        <button id="btnExport">Exportar lista</button>
+        <button id="btnImport">Importar</button>
+        <button id="btnReset" title="Restaurar la lista por defecto">Restaurar</button>
+        <input id="fileImport" type="file" accept="application/json" hidden>
+      </div>
+    </header>
+    <div id="chList"></div>
+  </aside>
+
+  <main>
+    <div class="bar">
+      <div class="title" id="chTitle">Elige un canal</div>
+      <div class="rec-ind" id="recInd"><i></i> Búfer activo</div>
+      <button class="primary" id="btnCap">● Activar búfer (retroceso y clips)</button>
+      <button id="btnShot" title="Atajo: S">📷 Captura en vivo</button>
+    </div>
+
+    <div id="stage"><div class="empty">Selecciona un canal de la lista.<br>Los canales en gris aún no tienen fuente: haz clic en ✎ para agregarla.</div></div>
+
+    <section class="card">
+      <h2>⏪ Retroceso <small id="bufStat">Búfer inactivo</small></h2>
+      <div class="dvr">
+        <div>
+          <video id="dvrVideo" controls playsinline></video>
+        </div>
+        <div>
+          <div class="tl-labels mono"><span id="tlStart">--:--:--</span><span id="tlPos">--:--:--</span><span id="tlEnd">--:--:--</span></div>
+          <div class="tl-wrap"><canvas id="tlCanvas"></canvas><div id="tlHead"></div><input id="tl" type="range" min="0" max="1000" value="1000"></div>
+          <div class="row">
+            <span class="lbl">Ir a</span>
+            <button data-back="10">−10 s</button><button data-back="30">−30 s</button>
+            <button data-back="60">−1 min</button><button data-back="300">−5 min</button>
+            <button id="btnFwd">+10 s</button>
+          </div>
+          <div class="row">
+            <span class="lbl">Fotograma</span>
+            <button id="btnShotDvr">📷 Capturar este momento</button>
+          </div>
+          <div class="row">
+            <span class="lbl">Clip rápido</span>
+            <button data-last="30">Últimos 30 s</button><button data-last="60">1 min</button>
+            <button data-last="120">2 min</button><button data-last="300">5 min</button>
+          </div>
+          <div class="row">
+            <span class="lbl">Clip a medida</span>
+            <button id="btnIn">[ Marcar inicio</button>
+            <button id="btnOut">Marcar fin ]</button>
+            <span class="mono stat" id="inOut">— → —</span>
+            <button class="primary" id="btnClip" disabled>⬇ Exportar clip</button>
+          </div>
+          <div class="row">
+            <span class="lbl">Ajustes</span>
+            <select id="selBuf" title="Duración del búfer">
+              <option value="5">Búfer 5 min</option><option value="10">Búfer 10 min</option>
+              <option value="15" selected>Búfer 15 min</option><option value="30">Búfer 30 min</option>
+              <option value="60">Búfer 60 min</option>
+            </select>
+            <select id="selQ" title="Calidad de grabación">
+              <option value="1000000">Calidad baja (1 Mbps)</option>
+              <option value="2000000" selected>Calidad media (2 Mbps)</option>
+              <option value="4000000">Calidad alta (4 Mbps)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>📁 Capturas y clips de esta sesión</h2>
+      <div class="jobs" id="jobs"><div class="stat">Aún no hay capturas ni clips.</div></div>
+    </section>
+
+    <section class="card help">
+      <h2>¿Cómo funciona?</h2>
+      Los reproductores oficiales de cada canal no dejan leer su video desde otra página, así que la plataforma graba <b>solo el recuadro del reproductor</b> de esta pestaña en un búfer en memoria. Con eso puedes retroceder, sacar fotogramas y exportar clips sin grabar tu pantalla a mano.
+      <ol>
+        <li>Pulsa <b>"Activar búfer"</b>. Chrome te pedirá compartir: elige <b>"Esta pestaña"</b> y marca <b>"Compartir audio de la pestaña"</b>.</li>
+        <li>Desde ese momento se guarda lo que se ve en el reproductor (hasta el límite del búfer). Cambiar de canal no corta la grabación; cada tramo queda etiquetado con su canal.</li>
+        <li>Mantén esta pestaña visible mientras grabas o exportas: si la minimizas, Chrome reduce los cuadros por segundo.</li>
+        <li>Los clips se exportan en MP4 (Chrome 126 o superior). La exportación tarda lo mismo que dura el clip y puedes seguir viendo mientras tanto.</li>
+        <li>Si escuchas un retroceso con sonido mientras el canal en vivo sigue sonando, ambos audios entran al búfer. Silencia el reproductor en vivo si quieres evitarlo.</li>
+      </ol>
+      Todo queda en tu navegador: nada se sube a ningún servidor y el búfer se borra al cerrar la pestaña.
+    </section>
+  </main>
+</div>
+
+<dialog id="dlg">
+  <form method="dialog" id="dlgForm">
+    <h3 style="margin:0" id="dlgTitle">Canal</h3>
+    <label>Nombre</label><input id="fName" type="text" required>
+    <label>Grupo</label><input id="fGroup" type="text" placeholder="Ej.: Señal abierta Lima">
+    <label>Fuente (URL)</label><input id="fUrl" type="text" placeholder="Reproductor oficial, enlace de YouTube o .m3u8">
+    <div class="stat" style="margin-top:6px">Acepta: la URL del reproductor oficial (se inserta como iframe), un enlace de transmisión en vivo de YouTube (youtube.com/watch?v=…, youtu.be/…, youtube.com/channel/UC…) o un .m3u8 directo que permita reproducirse desde otros sitios.</div>
+    <div class="acts">
+      <button type="button" class="danger" id="fDel">Eliminar</button>
+      <span style="flex:1"></span>
+      <button type="button" id="fCancel">Cancelar</button>
+      <button class="primary" id="fSave" value="save">Guardar</button>
+    </div>
+  </form>
+</dialog>
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* ============================== Canales ============================== */
+// Fuentes verificadas: reproductores públicos del IRTP (irtpplay.gob.pe).
+// El resto viene de la grilla de CableGO solo como lista de nombres: agrega la fuente oficial de cada uno con ✎.
+const DEFAULT_CHANNELS = [
+  ["TV Perú Noticias","IRTP (estatal)","https://irtp-player.iblups.net/tvperunoticias"],
+  ["TV Perú","IRTP (estatal)","https://irtp-player.iblups.net/tvperuhd"],
+  ["Canal IPe","IRTP (estatal)","https://irtp-player.iblups.net/canalipe"],
+  ["Radio Nacional","IRTP (estatal)","https://irtp-player.iblups.net/radionacional"],
+  ...["América TV","Latina","ATV","ATV+","Panamericana TV","Willax","RPP","Exitosa TV","Global","La Tele","PBO","BHTV"]
+     .map(n=>[n,"Señal abierta Lima",""]),
+  ...["Latina Noticias","Congreso TV","Justicia TV","La Noticia TV","TV Libertad","RCR","JuntosTV","Nativa","USMP TV","CTV","Ovación"]
+     .map(n=>[n,"Noticias e institucionales",""]),
+].map(([name,group,url],i)=>({id:"c"+i,name,group,url}));
+
+const LS_KEY="monitorTV.channels.v1";
+function loadChannels(){
+  try{const s=localStorage.getItem(LS_KEY); if(s){const a=JSON.parse(s); if(Array.isArray(a)) return a;}}catch(e){}
+  return structuredClone(DEFAULT_CHANNELS);
+}
+function saveChannels(){ try{localStorage.setItem(LS_KEY,JSON.stringify(channels));}catch(e){} }
+let channels=loadChannels();
+let current=null, hls=null;
+
+function srcType(url){
+  if(!url) return "none";
+  if(/\.m3u8(\?|$)/i.test(url)) return "hls";
+  if(/youtube\.com|youtu\.be/i.test(url)) return "youtube";
+  return "iframe";
+}
+function youtubeEmbed(url){
+  try{
+    const u=new URL(url);
+    if(u.hostname.includes("youtu.be")) return "https://www.youtube.com/embed/"+u.pathname.slice(1)+"?autoplay=1";
+    if(u.pathname.startsWith("/embed/")) return url;
+    const v=u.searchParams.get("v"); if(v) return "https://www.youtube.com/embed/"+v+"?autoplay=1";
+    const m=u.pathname.match(/\/channel\/(UC[\w-]+)/); if(m) return "https://www.youtube.com/embed/live_stream?channel="+m[1]+"&autoplay=1";
+    const l=u.pathname.match(/\/live\/([\w-]+)/); if(l) return "https://www.youtube.com/embed/"+l[1]+"?autoplay=1";
+  }catch(e){}
+  return null;
+}
+
+const $=s=>document.querySelector(s);
+const chList=$("#chList"), stage=$("#stage");
+
+function renderList(){
+  const q=$("#search").value.trim().toLowerCase();
+  const groups={};
+  channels.filter(c=>!q||c.name.toLowerCase().includes(q)).forEach(c=>{(groups[c.group||"Otros"] ||= []).push(c)});
+  chList.innerHTML="";
+  for(const [g,list] of Object.entries(groups)){
+    const h=document.createElement("div"); h.className="grp"; h.textContent=g; chList.append(h);
+    for(const c of list){
+      const t=srcType(c.url);
+      const el=document.createElement("div");
+      el.className="ch"+(t==="none"?" nosrc":"")+(current&&current.id===c.id?" on":"");
+      el.innerHTML=`<span class="dot"></span><span class="nm"></span><span class="tp">${t==="none"?"sin fuente":t}</span><button class="ed" title="Editar">✎</button>`;
+      el.querySelector(".nm").textContent=c.name;
+      el.onclick=e=>{ if(e.target.classList.contains("ed")){openDialog(c);return;} if(t==="none"){openDialog(c);return;} play(c); };
+      chList.append(el);
+    }
+  }
+}
+$("#search").oninput=renderList;
+
+function play(c){
+  current=c; renderList();
+  $("#chTitle").textContent=c.name;
+  if(hls){hls.destroy();hls=null;}
+  stage.innerHTML="";
+  const t=srcType(c.url);
+  if(t==="hls"){
+    const v=document.createElement("video");
+    v.controls=true; v.autoplay=true; v.playsInline=true; v.crossOrigin="anonymous";
+    stage.append(v);
+    if(window.Hls&&Hls.isSupported()){
+      hls=new Hls({backBufferLength:900, liveDurationInfinity:true});
+      hls.on(Hls.Events.ERROR,(_,d)=>{ if(d.fatal) toast("La fuente .m3u8 no se deja reproducir desde otro sitio. Usa el reproductor oficial (iframe)."); });
+      hls.loadSource(c.url); hls.attachMedia(v);
+    } else v.src=c.url;
+    v.play().catch(()=>{});
+  } else {
+    const src = t==="youtube" ? youtubeEmbed(c.url) : c.url;
+    if(!src){ stage.innerHTML='<div class="empty">No pude convertir ese enlace de YouTube. Usa el enlace del video en vivo (watch?v=…) o el de canal /channel/UC…</div>'; return; }
+    const f=document.createElement("iframe");
+    f.src=src; f.allow="autoplay; fullscreen; encrypted-media; picture-in-picture"; f.allowFullscreen=true;
+    stage.append(f);
+  }
+  if(cap.active) rotate(); // nuevo tramo etiquetado con el canal nuevo
+}
+
+/* ---------- Diálogo de canal ---------- */
+let editing=null;
+function openDialog(c){
+  editing=c||null;
+  $("#dlgTitle").textContent=c?"Editar canal":"Nuevo canal";
+  $("#fName").value=c?c.name:""; $("#fGroup").value=c?c.group:""; $("#fUrl").value=c?c.url:"";
+  $("#fDel").style.display=c?"":"none";
+  $("#dlg").showModal();
+}
+$("#btnAdd").onclick=()=>openDialog(null);
+$("#fCancel").onclick=()=>$("#dlg").close();
+$("#fDel").onclick=()=>{ channels=channels.filter(x=>x!==editing); saveChannels(); renderList(); $("#dlg").close(); };
+$("#dlgForm").onsubmit=e=>{
+  e.preventDefault();
+  const name=$("#fName").value.trim(); if(!name) return;
+  const data={name,group:$("#fGroup").value.trim()||"Otros",url:$("#fUrl").value.trim()};
+  if(editing) Object.assign(editing,data); else channels.push({id:"u"+Date.now(),...data});
+  saveChannels(); renderList(); $("#dlg").close();
+  const c=editing||channels[channels.length-1]; if(c.url) play(c);
+};
+$("#btnExport").onclick=()=>download(new Blob([JSON.stringify(channels,null,2)],{type:"application/json"}),"canales-monitor-tv.json");
+$("#btnImport").onclick=()=>$("#fileImport").click();
+$("#fileImport").onchange=async e=>{
+  try{const a=JSON.parse(await e.target.files[0].text()); if(!Array.isArray(a)) throw 0; channels=a; saveChannels(); renderList(); toast("Lista importada");}
+  catch(_){toast("Archivo no válido");}
+  e.target.value="";
+};
+$("#btnReset").onclick=()=>{ channels=structuredClone(DEFAULT_CHANNELS); saveChannels(); renderList(); toast("Lista restaurada"); };
+
+/* ============================== Búfer ============================== */
+const MIME=["video/mp4;codecs=avc1.42E01E,mp4a.40.2","video/mp4;codecs=avc1,mp4a","video/mp4","video/webm;codecs=vp9,opus","video/webm"]
+  .find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m))||"";
+const EXT=MIME.startsWith("video/mp4")?"mp4":"webm";
+const SEG_MS=6000;
+const cap={active:false,stream:null,rec:null,timer:null,video:document.createElement("video")};
+cap.video.muted=true; cap.video.playsInline=true;
+let segs=[]; // {t0,t1,blob,ch}
+let markIn=null, markOut=null;
+
+async function startCapture(){
+  if(!navigator.mediaDevices?.getDisplayMedia||!MIME){toast("Tu navegador no soporta la grabación. Usa Chrome o Edge actualizado.");return;}
+  let stream;
+  try{
+    stream=await navigator.mediaDevices.getDisplayMedia({
+      video:{frameRate:30}, audio:true,
+      preferCurrentTab:true, selfBrowserSurface:"include", surfaceSwitching:"exclude", systemAudio:"exclude"
+    });
+  }catch(e){toast("Permiso cancelado");return;}
+  const track=stream.getVideoTracks()[0];
+  try{
+    if(window.RestrictionTarget&&track.restrictTo){ await track.restrictTo(await RestrictionTarget.fromElement(stage)); }
+    else if(window.CropTarget&&track.cropTo){ await track.cropTo(await CropTarget.fromElement(stage)); }
+    else toast("Tu Chrome no permite recortar: se grabará la pestaña completa.");
+  }catch(e){
+    stream.getTracks().forEach(t=>t.stop());
+    toast('Elige "Esta pestaña" en el diálogo de Chrome para grabar solo el reproductor.');
+    return;
+  }
+  if(!stream.getAudioTracks().length) toast('Sin audio: vuelve a activar y marca "Compartir audio de la pestaña".');
+  cap.stream=stream; cap.active=true;
+  cap.video.srcObject=stream; cap.video.play().catch(()=>{});
+  track.onended=stopCapture;
+  rotate();
+  $("#btnCap").textContent="■ Detener búfer"; $("#btnCap").className="danger";
+  $("#recInd").classList.add("on");
+}
+function stopCapture(){
+  if(!cap.active) return;
+  cap.active=false; clearTimeout(cap.timer);
+  if(cap.rec&&cap.rec.state!=="inactive") cap.rec.stop();
+  cap.rec=null;
+  cap.stream.getTracks().forEach(t=>t.stop()); cap.stream=null; cap.video.srcObject=null;
+  $("#btnCap").textContent="● Activar búfer (retroceso y clips)"; $("#btnCap").className="primary";
+  $("#recInd").classList.remove("on");
+  toast("Búfer detenido. Lo grabado sigue disponible hasta cerrar la pestaña.");
+}
+$("#btnCap").onclick=()=>cap.active?stopCapture():startCapture();
+
+function newRecorder(){
+  const r=new MediaRecorder(cap.stream,{mimeType:MIME,videoBitsPerSecond:+$("#selQ").value,audioBitsPerSecond:128000});
+  const chunks=[]; r._t0=Date.now(); r._ch=current?current.name:"—";
+  r.ondataavailable=e=>{ if(e.data.size) chunks.push(e.data); };
+  r.onstop=()=>{
+    if(chunks.length){
+      segs.push({t0:r._t0,t1:r._t1||Date.now(),blob:new Blob(chunks,{type:MIME}),ch:r._ch});
+      prune(); onNewSeg();
+    }
+    r._cb&&r._cb();
+  };
+  r.start();
+  return r;
+}
+// Cierra el tramo actual y abre otro sin cortar la grabación
+function rotate(cb){
+  if(!cap.active){cb&&cb();return;}
+  clearTimeout(cap.timer);
+  const old=cap.rec;
+  cap.rec=newRecorder();
+  if(old&&old.state!=="inactive"){ old._t1=Date.now(); old._cb=cb; old.stop(); } else cb&&cb();
+  cap.timer=setTimeout(()=>rotate(),SEG_MS);
+}
+const flush=()=>new Promise(res=>rotate(res));
+function prune(){
+  const lim=Date.now()-(+$("#selBuf").value)*60000;
+  while(segs.length&&segs[0].t1<lim) segs.shift();
+}
+$("#selBuf").onchange=prune;
+$("#selQ").onchange=()=>{ if(cap.active) rotate(); };
+
+/* ============================== Retroceso ============================== */
+const dvrV=$("#dvrVideo");
+const dvr={seg:null,url:null,waiting:false};
+const bufStart=()=>segs.length?segs[0].t0:null;
+const bufEnd=()=>segs.length?segs[segs.length-1].t1:null;
+function dvrNow(){ return dvr.seg ? dvr.seg.t0+dvrV.currentTime*1000 : null; }
+
+function dvrLoad(s,off,autoplay=true){
+  if(dvr.url) URL.revokeObjectURL(dvr.url);
+  dvr.seg=s; dvr.waiting=false; dvr.url=URL.createObjectURL(s.blob);
+  dvrV.src=dvr.url;
+  dvrV.onloadedmetadata=()=>{ if(off>0.05){ try{dvrV.currentTime=off;}catch(e){} } if(autoplay) dvrV.play().catch(()=>{}); };
+}
+function dvrSeek(T){
+  if(!segs.length){toast("Primero activa el búfer");return;}
+  T=Math.max(bufStart(),Math.min(T,bufEnd()-300));
+  const s=segs.find(x=>T>=x.t0&&T<x.t1)||segs.find(x=>x.t0>=T)||segs[segs.length-1];
+  dvrLoad(s,Math.max(0,(T-s.t0)/1000));
+}
+dvrV.addEventListener("ended",()=>{
+  const i=segs.indexOf(dvr.seg);
+  const nx=i>=0?segs[i+1]:segs[0];
+  if(nx) dvrLoad(nx,0); else dvr.waiting=true; // espera al siguiente tramo
+});
+function onNewSeg(){
+  if(dvr.waiting){ const i=segs.indexOf(dvr.seg); const nx=segs[i+1]; if(nx) dvrLoad(nx,0); }
+  drawTimeline();
+}
+document.querySelectorAll("[data-back]").forEach(b=>b.onclick=async()=>{
+  const base=dvrNow()&&!dvrV.paused?dvrNow():Date.now();
+  if(!dvr.seg||dvrV.paused) await flush();
+  dvrSeek(base-(+b.dataset.back)*1000);
+});
+$("#btnFwd").onclick=()=>{ const n=dvrNow(); if(n) dvrSeek(n+10000); };
+$("#tl").oninput=e=>{
+  if(!segs.length) return;
+  const a=bufStart(), z=bufEnd();
+  dvrSeek(a+(z-a)*(+e.target.value/1000));
+};
+
+/* ---------- Línea de tiempo ---------- */
+const tlC=$("#tlCanvas");
+const COLORS=["#3b6fd8","#2fb67c","#d4a72c","#c05bd6","#e07a3f","#4cc3d9","#e5484d"];
+const chColor={};
+function colorFor(ch){ return chColor[ch] ||= COLORS[Object.keys(chColor).length%COLORS.length]; }
+const fmt=t=>t?new Date(t).toLocaleTimeString("es-PE",{hour12:false}):"--:--:--";
+function drawTimeline(){
+  const w=tlC.clientWidth, h=tlC.clientHeight, dpr=devicePixelRatio||1;
+  tlC.width=w*dpr; tlC.height=h*dpr;
+  const g=tlC.getContext("2d"); g.scale(dpr,dpr); g.clearRect(0,0,w,h);
+  const head=$("#tlHead");
+  if(!segs.length){ head.style.display="none"; $("#tlStart").textContent=$("#tlEnd").textContent=$("#tlPos").textContent="--:--:--"; return; }
+  const a=bufStart(), z=Math.max(bufEnd(),a+1), X=t=>(t-a)/(z-a)*w;
+  for(const s of segs){ g.fillStyle=colorFor(s.ch); g.fillRect(X(s.t0),6,Math.max(1,X(s.t1)-X(s.t0)),h-12); }
+  // etiquetas de canal
+  g.fillStyle="#fff"; g.font="11px system-ui"; let lastCh=null;
+  for(const s of segs){ if(s.ch!==lastCh){ g.fillText(s.ch,X(s.t0)+4,h/2+4); lastCh=s.ch; } }
+  if(markIn||markOut){
+    g.fillStyle="rgba(255,255,255,.25)";
+    const i=markIn??a, o=markOut??z; g.fillRect(X(Math.min(i,o)),0,Math.abs(X(o)-X(i)),h);
+  }
+  const p=dvrNow();
+  head.style.display=p?"block":"none";
+  if(p){ head.style.left=Math.max(0,Math.min(w-2,X(p)))+"px"; }
+  $("#tlStart").textContent=fmt(a); $("#tlEnd").textContent=fmt(bufEnd()); $("#tlPos").textContent=p?"▶ "+fmt(p):"--:--:--";
+}
+function updateStats(){
+  if(!segs.length&&!cap.active){ $("#bufStat").textContent="Búfer inactivo"; return; }
+  const mb=segs.reduce((s,x)=>s+x.blob.size,0)/1048576;
+  const min=segs.length?(bufEnd()-bufStart())/60000:0;
+  $("#bufStat").textContent=`${min.toFixed(1)} min guardados · ${mb.toFixed(0)} MB en memoria · ${EXT.toUpperCase()}`;
+}
+setInterval(()=>{ drawTimeline(); updateStats(); },500);
+addEventListener("resize",drawTimeline);
+
+/* ============================== Capturas ============================== */
+function stamp(){ const d=new Date(); const p=n=>String(n).padStart(2,"0"); return `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`; }
+const slug=s=>(s||"canal").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^\w]+/g,"-").replace(/^-|-$/g,"").toLowerCase();
+function grabFrom(video,chName){
+  if(!video||video.readyState<2||!video.videoWidth){toast("No hay imagen disponible todavía");return;}
+  const c=document.createElement("canvas"); c.width=video.videoWidth; c.height=video.videoHeight;
+  c.getContext("2d").drawImage(video,0,0);
+  c.toBlob(b=>{ const name=`captura_${slug(chName)}_${stamp()}.png`; download(b,name); addDone(name,b,true); },"image/png");
+}
+function shotLive(){
+  if(cap.active) return grabFrom(cap.video,current?.name);
+  const v=stage.querySelector("video");
+  if(v){ try{ return grabFrom(v,current?.name);}catch(e){} }
+  toast('Para capturar fotogramas de reproductores oficiales, primero pulsa "Activar búfer".');
+}
+$("#btnShot").onclick=shotLive;
+$("#btnShotDvr").onclick=()=>{ if(!dvr.seg){toast("Primero retrocede a algún momento");return;} grabFrom(dvrV,dvr.seg.ch+"_"+fmt(dvrNow()).replace(/:/g,"")); };
+addEventListener("keydown",e=>{
+  if(e.target.matches("input,select,textarea")||$("#dlg").open) return;
+  if(e.key==="s"||e.key==="S") shotLive();
+  if(e.key==="ArrowLeft"&&dvr.seg){ dvrSeek(dvrNow()-10000); }
+  if(e.key==="ArrowRight"&&dvr.seg){ dvrSeek(dvrNow()+10000); }
+});
+
+/* ============================== Clips ============================== */
+document.querySelectorAll("[data-last]").forEach(b=>b.onclick=async()=>{
+  if(!cap.active&&!segs.length){toast("Primero activa el búfer");return;}
+  const T1=Date.now(); await flush();
+  const T0=Math.max(bufStart(),T1-(+b.dataset.last)*1000);
+  exportClip(T0,Math.min(T1,bufEnd()));
+});
+// Si estás viendo un retroceso, marca ese momento; si no, marca el "ahora" del en vivo
+const markTime=()=>dvr.seg?dvrNow():Date.now();
+$("#btnIn").onclick=()=>{ markIn=markTime(); updMarks(); };
+$("#btnOut").onclick=async()=>{ markOut=markTime(); if(cap.active&&markOut>(bufEnd()||0)) await flush(); updMarks(); };
+function updMarks(){
+  $("#inOut").textContent=`${markIn?fmt(markIn):"—"} → ${markOut?fmt(markOut):"—"}`;
+  $("#btnClip").disabled=!(markIn&&markOut&&Math.abs(markOut-markIn)>500);
+  drawTimeline();
+}
+$("#btnClip").onclick=async()=>{
+  let a=Math.min(markIn,markOut), z=Math.max(markIn,markOut);
+  if(z>bufEnd()&&cap.active) await flush();
+  exportClip(a,z);
+};
+
+const once=(el,ev)=>new Promise(r=>el.addEventListener(ev,r,{once:true}));
+async function exportClip(T0,T1){
+  const list=segs.filter(s=>s.t1>T0&&s.t0<T1);
+  if(!list.length){toast("Ese tramo ya no está en el búfer");return;}
+  const chName=list[0].ch;
+  const name=`clip_${slug(chName)}_${stamp()}_${Math.round((T1-T0)/1000)}s.${EXT}`;
+  const job=addJob(name);
+  const v=document.createElement("video"); v.playsInline=true; v.preload="auto";
+  const actx=new AudioContext(); await actx.resume();
+  const dest=actx.createMediaStreamDestination();
+  actx.createMediaElementSource(v).connect(dest); // no va a los parlantes: no se mezcla en el búfer
+  v.src=URL.createObjectURL(list[0].blob); await once(v,"loadedmetadata");
+  const c=document.createElement("canvas"); c.width=v.videoWidth||1280; c.height=v.videoHeight||720;
+  const g=c.getContext("2d");
+  let drawing=true;
+  const draw=()=>{ if(!drawing) return; if(v.readyState>=2) g.drawImage(v,0,0,c.width,c.height); setTimeout(draw,1000/30); };
+  draw();
+  const out=new MediaStream([...c.captureStream(30).getVideoTracks(),...dest.stream.getAudioTracks()]);
+  const rec=new MediaRecorder(out,{mimeType:MIME,videoBitsPerSecond:+$("#selQ").value});
+  const chunks=[]; rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+  const total=T1-T0; let done=0;
+  for(let i=0;i<list.length;i++){
+    const s=list[i];
+    const a=Math.max(0,(T0-s.t0)/1000), b=(Math.min(T1,s.t1)-s.t0)/1000;
+    if(i>0){ URL.revokeObjectURL(v.src); v.src=URL.createObjectURL(s.blob); await once(v,"loadedmetadata"); }
+    if(a>0.05){ v.currentTime=a; await once(v,"seeked"); }
+    if(rec.state==="inactive") rec.start(1000); else rec.resume();
+    await v.play().catch(()=>{});
+    await new Promise(res=>{
+      let fin=false; const end=()=>{ if(!fin){fin=true;res();} };
+      v.onended=end;
+      const chk=()=>{ if(fin) return; job.prog.value=Math.min(1,(done+(v.currentTime-a)*1000)/total);
+        if(v.currentTime>=b-0.03) end(); else setTimeout(chk,40); };
+      chk();
+    });
+    v.pause(); rec.pause(); done+=(b-a)*1000;
+  }
+  rec.resume(); rec.stop(); await once(rec,"stop");
+  drawing=false; URL.revokeObjectURL(v.src); actx.close();
+  const blob=new Blob(chunks,{type:MIME});
+  download(blob,name);
+  finishJob(job,blob,name);
+}
+
+/* ---------- Lista de capturas/clips ---------- */
+const jobsEl=$("#jobs");
+function clearEmpty(){ const e=jobsEl.querySelector(".stat"); if(e) e.remove(); }
+function addJob(name){
+  clearEmpty();
+  const el=document.createElement("div"); el.className="job";
+  el.innerHTML=`<span>🎬</span><span class="nm"></span><progress max="1" value="0"></progress>`;
+  el.querySelector(".nm").textContent=name+" — exportando…";
+  jobsEl.prepend(el);
+  return {el,prog:el.querySelector("progress")};
+}
+function finishJob(job,blob,name){
+  job.el.innerHTML=`<span>🎬</span><span class="nm"></span><a>Descargar de nuevo</a>`;
+  job.el.querySelector(".nm").textContent=`${name} (${(blob.size/1048576).toFixed(1)} MB)`;
+  const a=job.el.querySelector("a"); a.href=URL.createObjectURL(blob); a.download=name;
+}
+function addDone(name,blob,isImg){
+  clearEmpty();
+  const el=document.createElement("div"); el.className="job";
+  const url=URL.createObjectURL(blob);
+  el.innerHTML=(isImg?`<img alt="">`:`<span>🎬</span>`)+`<span class="nm"></span><a>Descargar de nuevo</a>`;
+  if(isImg) el.querySelector("img").src=url;
+  el.querySelector(".nm").textContent=name;
+  const a=el.querySelector("a"); a.href=url; a.download=name;
+  jobsEl.prepend(el);
+}
+
+/* ============================== Utilidades ============================== */
+function download(blob,name){
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+}
+let toastT;
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.style.display="block"; clearTimeout(toastT); toastT=setTimeout(()=>t.style.display="none",4500); }
+addEventListener("beforeunload",e=>{ if(cap.active||segs.length){ e.preventDefault(); e.returnValue=""; } });
+
+renderList();
+const first=channels.find(c=>c.url); if(first) play(first);
+</script>
+</body>
+</html>
